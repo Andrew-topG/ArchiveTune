@@ -754,7 +754,6 @@
     <string name="lastfm_login_network_error">Netzwerkfehler. Prüfe deine Verbindung.</string>
     <string name="lastfm_login_failed">Anmeldung fehlgeschlagen. Versuche es erneut.</string>
     <string name="duration_seconds_short">%1$ds</string>
-    <string name="onboarding_welcome_title">Willkommen bei ArchiveTune</string>
     <string name="top_mixes">Top-Mixe für dich</string>
     <string name="library_top_mixes_ai_not_configured_desc">KI-Integration wird benötigt, bevor ArchiveTune persönliche Top-Mixe erstellen kann.</string>
     <string name="library_top_mixes_no_valid_mixes">KI hat keine abspielbaren Mixe aus deinem bisherigen Verlauf zurückgegeben.</string>

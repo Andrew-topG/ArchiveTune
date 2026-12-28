@@ -7,171 +7,219 @@
 
 package moe.rukamori.archivetune.ui.screens.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
+import moe.rukamori.archivetune.ui.component.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.ListThumbnailSize
+import moe.rukamori.archivetune.constants.ThumbnailCornerRadius
+import moe.rukamori.archivetune.spotify.SpotifyAccountViewModel
 import moe.rukamori.archivetune.spotify.SpotifyLibraryViewModel
 import moe.rukamori.archivetune.spotify.SpotifyMapper
 import moe.rukamori.archivetune.spotify.models.SpotifyPlaylist
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
+import moe.rukamori.archivetune.ui.component.ItemThumbnail
+import moe.rukamori.archivetune.ui.component.ListItem
+import moe.rukamori.archivetune.ui.component.SpotifyLoginSheet
+import moe.rukamori.archivetune.utils.joinByBullet
 
 @Composable
 fun LibrarySpotifyPlaylistsScreen(
     navController: NavController,
-    viewModel: SpotifyLibraryViewModel = hiltViewModel(),
+    accountViewModel: SpotifyAccountViewModel = hiltViewModel(),
+    libraryViewModel: SpotifyLibraryViewModel = hiltViewModel(),
 ) {
-    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val accountState by accountViewModel.uiState.collectAsStateWithLifecycle()
+    val playlists by libraryViewModel.playlists.collectAsStateWithLifecycle()
+    val isRefreshing by libraryViewModel.isRefreshing.collectAsStateWithLifecycle()
+    val repositoryError by libraryViewModel.errorMessage.collectAsStateWithLifecycle()
+    var showLogin by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessage = accountState.errorMessage ?: repositoryError
     val syncFailedMessage = stringResource(R.string.library_spotify_sync_failed)
-    val openLikedSongs = remember(navController) { { navController.navigate("spotify_liked_songs") } }
     val playerAwareBottomPadding =
         LocalPlayerAwareWindowInsets.current
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues()
             .calculateBottomPadding()
 
-    LaunchedEffect(errorMessage, syncFailedMessage) {
-        if (errorMessage != null) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!accountState.isAuthenticated && !accountState.isLoading) {
+            accountViewModel.restoreSession()
+        }
+    }
+
+    LaunchedEffect(accountState.isAuthenticated) {
+        if (accountState.isAuthenticated) showLogin = false
+    }
+
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null && accountState.isAuthenticated) {
             snackbarHostState.showSnackbar(syncFailedMessage)
         }
     }
 
-    val totalTracks = remember(playlists) { playlists.sumOf { it.tracks?.total ?: 0 } }
-    val heroArtwork =
-        remember(playlists) {
-            playlists.asSequence().mapNotNull(SpotifyMapper::getPlaylistThumbnail).take(2).toList()
-        }
-    val heroStats =
-        buildList {
-            add(
-                LibraryHeroStat(
-                    value = playlists.size.toString(),
-                    label = pluralStringResource(R.plurals.library_stat_playlists, playlists.size),
-                ),
-            )
-            if (totalTracks > 0) {
-                add(
-                    LibraryHeroStat(
-                        value = totalTracks.toString(),
-                        label = pluralStringResource(R.plurals.library_stat_songs, totalTracks),
-                    ),
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            accountState.isLoading && playlists.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularWavyProgressIndicator()
+                }
+            }
+
+            !accountState.isAuthenticated -> {
+                SpotifyLoggedOutPrompt(
+                    errorMessage = accountState.errorMessage,
+                    onConnect = { showLogin = true },
                 )
             }
-        }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        ExpressivePullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = viewModel::refreshPlaylists,
-            modifier = Modifier.fillMaxSize(),
-            indicatorOffset = LibraryPullToRefreshIndicatorOffset,
-        ) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 156.dp),
-                contentPadding =
-                    PaddingValues(
-                        start = LibraryContentHorizontalPadding,
-                        top = LibraryHeaderContentPadding + 8.dp,
-                        end = LibraryContentHorizontalPadding,
-                        bottom = playerAwareBottomPadding + 16.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(
-                    key = "spotify_hero",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "library_hero",
+            else -> {
+                ExpressivePullToRefreshBox(
+                    isRefreshing = isRefreshing || accountState.isLoading,
+                    onRefresh = accountViewModel::reloadPlaylists,
+                    modifier = Modifier.fillMaxSize(),
+                    indicatorOffset = LibraryPullToRefreshIndicatorOffset,
                 ) {
-                    LibraryCollectionHero(
-                        overline = stringResource(R.string.spotify_account),
-                        title = stringResource(R.string.spotify_playlists),
-                        stats = heroStats,
-                        artworkUrls = heroArtwork,
-                        fallbackIconRes = R.drawable.spotify,
-                        primaryLabel = stringResource(R.string.liked_songs),
-                        primaryIconRes = R.drawable.favorite,
-                        onPrimary = openLikedSongs,
-                    )
-                }
-
-                if (playlists.isEmpty() && !isRefreshing) {
-                    item(
-                        key = "spotify_empty",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "library_empty_state",
-                    ) {
-                        LibraryEmptyState(
-                            iconRes = R.drawable.spotify,
-                            titleRes = R.string.library_empty_spotify_title,
-                            descriptionRes = R.string.library_empty_spotify_desc,
-                            actionLabelRes = R.string.retry,
-                            onAction = viewModel::refreshPlaylists,
-                        )
-                    }
-                }
-
-                items(
-                    items = playlists,
-                    key = { playlist -> playlist.id },
-                    contentType = { "spotify_playlist" },
-                ) { playlist ->
-                    SpotifyPlaylistTile(
-                        playlist = playlist,
-                        onClick = { navController.navigate("spotify_playlist/${playlist.id}") },
-                        modifier =
-                            Modifier.animateItem(
-                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                                fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    LazyColumn(
+                        contentPadding =
+                            PaddingValues(
+                                start = 16.dp,
+                                top = LibraryHeaderContentPadding + 8.dp,
+                                end = 16.dp,
+                                bottom = playerAwareBottomPadding + 16.dp,
                             ),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        item(key = "spotify_controls") {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.spotify_playlists),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(
+                                    onClick = accountViewModel::reloadPlaylists,
+                                    onLongClick = {},
+                                    enabled = !accountState.isLoading,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.sync),
+                                        contentDescription = stringResource(R.string.refresh),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = accountViewModel::logout,
+                                    onLongClick = {},
+                                    enabled = !accountState.isLoading,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.logout),
+                                        contentDescription = stringResource(R.string.action_logout),
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "liked_songs") {
+                            ListItem(
+                                title = stringResource(R.string.liked_songs),
+                                thumbnailContent = {
+                                    ItemThumbnail(
+                                        thumbnailUrl = null,
+                                        isActive = false,
+                                        isPlaying = false,
+                                        shape = RoundedCornerShape(ThumbnailCornerRadius),
+                                        placeholderIconRes = R.drawable.favorite,
+                                        modifier = Modifier.size(ListThumbnailSize),
+                                    )
+                                },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.medium)
+                                        .clickable {
+                                            navController.navigate("spotify_liked_songs")
+                                        },
+                            )
+                        }
+
+                        if (playlists.isEmpty() && !isRefreshing && !accountState.isLoading) {
+                            item(key = "spotify_empty") {
+                                Text(
+                                    text = stringResource(R.string.spotify_no_sources),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+                                )
+                            }
+                        }
+
+                        items(
+                            items = playlists,
+                            key = { playlist -> playlist.id },
+                        ) { playlist ->
+                            SpotifyPlaylistRow(
+                                playlist = playlist,
+                                onClick = {
+                                    navController.navigate("spotify_playlist/${playlist.id}")
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -184,83 +232,86 @@ fun LibrarySpotifyPlaylistsScreen(
                     .padding(bottom = playerAwareBottomPadding),
         )
     }
+
+    if (showLogin) {
+        SpotifyLoginSheet(
+            onDismiss = { showLogin = false },
+            onCookiesCaptured = { spDc, spKey ->
+                showLogin = false
+                accountViewModel.connectWithCookies(spDc = spDc, spKey = spKey)
+            },
+        )
+    }
 }
 
 @Composable
-internal fun SpotifyPlaylistTile(
-    playlist: SpotifyPlaylist,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun SpotifyLoggedOutPrompt(
+    errorMessage: String?,
+    onConnect: () -> Unit,
 ) {
-    val thumbnailUrl = remember(playlist) { SpotifyMapper.getPlaylistThumbnail(playlist) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val scale by rememberLibraryPressScale(interactionSource)
-    val trackCount = playlist.tracks?.total ?: 0
-    val supportingText =
-        listOfNotNull(
-            playlist.owner?.displayName?.takeIf(String::isNotBlank),
-            pluralStringResource(R.plurals.n_song, trackCount, trackCount),
-        ).joinToString(" • ")
-
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }.clip(libraryGridCardShape())
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(),
-                    onClick = onClick,
-                ).padding(bottom = LibraryGridCardTextInset),
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f),
+        Column(
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LibraryArtworkMosaic(
-                artworkUrls = listOfNotNull(thumbnailUrl),
-                fallbackIconRes = R.drawable.spotify,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxSize(),
+            Icon(
+                painter = painterResource(R.drawable.spotify),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(56.dp),
             )
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .size(32.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.spotify),
-                    contentDescription = stringResource(R.string.spotify_account),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(18.dp),
+            Text(
+                text = stringResource(R.string.spotify_not_connected),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            errorMessage?.takeIf(String::isNotBlank)?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
+            Button(onClick = onConnect) {
+                Text(stringResource(R.string.spotify_connect))
+            }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = playlist.name,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = LibraryGridCardTextInset),
-        )
-        Text(
-            text = supportingText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = LibraryGridCardTextInset),
-        )
     }
+}
+
+@Composable
+private fun SpotifyPlaylistRow(
+    playlist: SpotifyPlaylist,
+    onClick: () -> Unit,
+) {
+    val thumbnailUrl = remember(playlist) { SpotifyMapper.getPlaylistThumbnail(playlist) }
+    val trackCount = playlist.tracks?.total ?: 0
+    val subtitle =
+        joinByBullet(
+            playlist.owner?.displayName?.takeIf(String::isNotBlank),
+            pluralStringResource(R.plurals.n_song, trackCount, trackCount),
+        )
+
+    ListItem(
+        title = playlist.name,
+        subtitle = subtitle,
+        thumbnailContent = {
+            ItemThumbnail(
+                thumbnailUrl = thumbnailUrl,
+                isActive = false,
+                isPlaying = false,
+                shape = RoundedCornerShape(ThumbnailCornerRadius),
+                placeholderIconRes = R.drawable.queue_music,
+                modifier = Modifier.size(ListThumbnailSize),
+            )
+        },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClick = onClick),
+    )
 }

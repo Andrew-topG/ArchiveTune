@@ -866,7 +866,6 @@
     <string name="together_activity_join_requested">%1$s a demandé à rejoindre le groupe</string>
     <string name="together_activity_host_transferred">L\'hôte a été transféré vers %1$s</string>
     <string name="unhide">Afficher</string>
-    <string name="onboarding_welcome_title">Bienvenue sur ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">Configurez la lecture, la musique locale et les autorisations de mise à jour avant de commencer à écouter.</string>
     <string name="onboarding_permissions_title">Vérifier les autorisations</string>
     <string name="onboarding_permissions_subtitle">N\'accordez que les autorisations dont vous avez besoin pour l\'instant. Vous pourrez toujours en accorder d\'autres ultérieurement.</string>

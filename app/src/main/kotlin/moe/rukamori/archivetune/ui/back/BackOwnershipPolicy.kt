@@ -15,9 +15,8 @@ internal object BackOwnershipPolicy {
     ): Boolean = !aodModeEnabled && !queueVisible && isExpandedOrExpanding
 
     fun screensHandleBack(
-        isAppUpdateScreen: Boolean,
         isExpandedOrExpanding: Boolean,
-    ): Boolean = isAppUpdateScreen || !isExpandedOrExpanding
+    ): Boolean = !isExpandedOrExpanding
 
     fun <T : Any> pickSheetOwner(
         resolved: T?,

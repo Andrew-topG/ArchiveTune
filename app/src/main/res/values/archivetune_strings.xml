@@ -501,6 +501,9 @@
     <string name="open_supported_links">Open supported link by default</string>
     <string name="set_first_lyrics_provider">Preferred lyrics provider</string>
     <string name="audio_quality_max">Max (beta)</string>
+    <string name="audio_quality_title">Audio quality</string>
+    <string name="audio_quality_description">Choose the stream quality for playback</string>
+    <string name="remove">Remove</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">Import a \"m3u\" playlists</string>
     <string name="import_csv">Import a \"csv\" playlists</string>
@@ -781,8 +784,8 @@
     <string name="backup_category_library_desc">Playlists, songs, history &amp; artists</string>
     <string name="backup_category_settings">App Settings</string>
     <string name="backup_category_settings_desc">Appearance, playback &amp; preferences</string>
-    <string name="backup_category_account">Account Details</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord &amp; proxy credentials</string>
+    <string name="backup_category_account">Credentials</string>
+    <string name="backup_category_account_desc">Spotify login and proxy credentials</string>
     <string name="backup_category_downloads">Re-download offline songs</string>
     <string name="backup_category_downloads_desc">Will be downloaded again on restore</string>
     <string name="internal_service">Internal Service</string>
@@ -792,7 +795,7 @@
     <string name="restore_corrupted">The backup file appears to be corrupted and could not be read.</string>
     <string name="restore_file_not_found">Could not open the selected file.</string>
     <string name="restore_select_backup">Select a backup file to restore.</string>
-    <string name="backup_create_backup_desc">Export library, settings, and account details.</string>
+    <string name="backup_create_backup_desc">Export library, settings, and Spotify login.</string>
     <string name="import_m3u_format">M3U audio playlist</string>
     <string name="import_csv_format">CSV playlist file</string>
     <string name="import_priority_setting_title">Import Source Priority</string>
@@ -834,6 +837,7 @@
     <string name="spotify_connected_as">Connected as %1$s</string>
     <string name="spotify_not_connected">Spotify is not connected</string>
     <string name="spotify_login_title">Spotify login</string>
+    <string name="spotify_login">Spotify Login</string>
     <string name="spotify_loading_library">Loading Spotify library</string>
     <string name="spotify_no_sources">No Spotify playlists found</string>
     <string name="spotify_account">Spotify account</string>
@@ -918,10 +922,8 @@
     <string name="canvas_better_lyrics">BetterLyrics</string>
     <string name="canvas_apple_music">Apple Music</string>
     <string name="canvas_tidal">TIDAL</string>
-    <string name="canvas_spotify">Spotify</string>
-    <string name="canvas_spotify_desc">Uses your connected Spotify account</string>
     <string name="canvas_source_all">All</string>
-    <string name="canvas_source_all_desc">Try modules, BetterLyrics, Apple Music, TIDAL, then Spotify</string>
+    <string name="canvas_source_all_desc">Try BetterLyrics, Apple Music, and TIDAL</string>
     <string name="canvas_wifi_only">Use Wi-Fi only</string>
     <string name="canvas_wifi_only_desc">Turn off to allow mobile data. Downloaded canvases remain available offline.</string>
     <string name="canvas_provider_health">Provider health</string>

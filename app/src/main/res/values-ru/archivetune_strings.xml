@@ -565,8 +565,6 @@
     <string name="backup_category_library_desc">Плейлисты, песни, история и исполнители</string>
     <string name="backup_category_settings">Настройки приложения</string>
     <string name="backup_category_settings_desc">Внешний вид, воспроизведение и предпочтения</string>
-    <string name="backup_category_account">Данные аккаунта</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord и учетные данные прокси</string>
     <string name="backup_category_downloads">Повторно загрузить офлайн-песни</string>
     <string name="backup_category_downloads_desc">Будут загружены заново при восстановлении</string>
     <string name="internal_service">Внутренний сервис</string>

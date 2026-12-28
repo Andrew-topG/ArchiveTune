@@ -22,26 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.R
 
 @Composable
 fun buildSettingsContent(
     navController: NavController,
     isAndroid12OrLater: Boolean,
-    hasUpdate: Boolean,
-    showAccountEntry: Boolean,
     context: Context,
 ): SettingsContent {
-    val account =
-        SettingsItem(
-            key = "account",
-            icon = painterResource(R.drawable.account),
-            title = stringResource(R.string.account),
-            subtitle = stringResource(R.string.settings_account_subtitle),
-            accentColor = MaterialTheme.colorScheme.primary,
-            onClick = { navController.navigate("settings/account") },
-        )
     val stats =
         SettingsItem(
             key = "stats",
@@ -68,15 +56,6 @@ fun buildSettingsContent(
             subtitle = stringResource(R.string.settings_playback_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
             onClick = { navController.navigate("settings/player") },
-        )
-    val modules =
-        SettingsItem(
-            key = "modules",
-            icon = painterResource(R.drawable.extension),
-            title = stringResource(R.string.modules_title),
-            subtitle = stringResource(R.string.modules_subtitle),
-            accentColor = MaterialTheme.colorScheme.secondary,
-            onClick = { navController.navigate("settings/modules") },
         )
     val canvas =
         SettingsItem(
@@ -122,33 +101,6 @@ fun buildSettingsContent(
             subtitle = stringResource(R.string.settings_behavior_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
             onClick = { navController.navigate("settings/privacy") },
-        )
-    val integration =
-        SettingsItem(
-            key = "integration",
-            icon = painterResource(R.drawable.auto_awesome),
-            title = stringResource(R.string.integration),
-            subtitle = stringResource(R.string.settings_integration_subtitle),
-            accentColor = MaterialTheme.colorScheme.secondary,
-            onClick = { navController.navigate("settings/integration") },
-        )
-    val androidAuto =
-        SettingsItem(
-            key = "android_auto",
-            icon = painterResource(R.drawable.directions_car),
-            title = stringResource(R.string.android_auto),
-            subtitle = stringResource(R.string.android_auto_settings_subtitle),
-            accentColor = MaterialTheme.colorScheme.primary,
-            onClick = { navController.navigate("settings/android_auto") },
-        )
-    val aiIntegration =
-        SettingsItem(
-            key = "ai_integration",
-            icon = painterResource(R.drawable.ai),
-            title = stringResource(R.string.ai_integration),
-            subtitle = stringResource(R.string.ai_integration_desc),
-            accentColor = MaterialTheme.colorScheme.secondary,
-            onClick = { navController.navigate("settings/ai_integration") },
         )
     val internet =
         SettingsItem(
@@ -232,31 +184,6 @@ fun buildSettingsContent(
         } else {
             null
         }
-    val updates =
-        if (BuildConfig.UPDATER_AVAILABLE) {
-            SettingsItem(
-                key = "updates",
-                icon = painterResource(R.drawable.update),
-                title = stringResource(R.string.updates),
-                subtitle =
-                    if (hasUpdate) {
-                        stringResource(R.string.new_version_available)
-                    } else {
-                        stringResource(R.string.settings_updates_subtitle)
-                    },
-                showUpdateIndicator = hasUpdate,
-                accentColor =
-                    if (hasUpdate) {
-                        MaterialTheme.colorScheme.tertiary
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                badge = if (hasUpdate) "v${BuildConfig.VERSION_NAME}" else BuildConfig.VERSION_NAME,
-                onClick = { navController.navigate("settings/update") },
-            )
-        } else {
-            null
-        }
     val about =
         SettingsItem(
             key = "about",
@@ -277,27 +204,11 @@ fun buildSettingsContent(
 
     val groups =
         buildList {
-            if (showAccountEntry) {
-                add(
-                    SettingsGroup(
-                        key = "account",
-                        title = stringResource(R.string.account),
-                        items = listOf(account),
-                    ),
-                )
-            }
             add(
                 SettingsGroup(
                     key = "player_content",
                     title = stringResource(R.string.settings_section_player_content),
-                    items = listOf(canvas, content, mediaNotification, behavior),
-                ),
-            )
-            add(
-                SettingsGroup(
-                    key = "integration",
-                    title = stringResource(R.string.integration),
-                    items = listOf(androidAuto, integration, modules, aiIntegration, internet),
+                    items = listOf(canvas, content, mediaNotification, behavior, internet),
                 ),
             )
             add(
@@ -315,7 +226,6 @@ fun buildSettingsContent(
                         buildList {
                             add(developerOptions)
                             defaultLinks?.let(::add)
-                            updates?.let(::add)
                             add(about)
                         },
                 ),

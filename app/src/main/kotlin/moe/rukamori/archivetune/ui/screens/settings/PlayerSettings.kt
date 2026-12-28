@@ -364,8 +364,8 @@ fun PlayerSettings(navController: NavController) {
             PreferenceGroup(title = stringResource(R.string.player)) {
                 item {
                     EnumListPreference(
-                        title = { Text(stringResource(R.string.modules_youtube_quality)) },
-                        description = stringResource(R.string.modules_youtube_quality_description),
+                        title = { Text(stringResource(R.string.audio_quality_title)) },
+                        description = stringResource(R.string.audio_quality_description),
                         icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
                         selectedValue = audioQuality,
                         onValueSelected = onAudioQualityChange,
@@ -684,7 +684,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.external_downloader_package)) },
                         description = externalDownloaderPackage.ifEmpty { stringResource(R.string.external_downloader_package_desc) },
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
+                        icon = { Icon(painterResource(R.drawable.download), null) },
                         onClick = { showExternalDownloaderPackageDialog = true },
                         isEnabled = externalDownloaderEnabled,
                     )

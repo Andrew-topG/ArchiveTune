@@ -132,9 +132,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.onboarding.OnboardingCommunityActionUiModel
 import moe.rukamori.archivetune.onboarding.OnboardingEvent
-import moe.rukamori.archivetune.onboarding.OnboardingLoginBenefitUiModel
 import moe.rukamori.archivetune.onboarding.OnboardingPageId
 import moe.rukamori.archivetune.onboarding.OnboardingPermissionAction
 import moe.rukamori.archivetune.onboarding.OnboardingPermissionId
@@ -148,14 +146,12 @@ import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 @Composable
 fun OnboardingRoute(
     modifier: Modifier = Modifier,
-    onLoginRequested: () -> Unit = {},
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.screenState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val openLogin by rememberUpdatedState(onLoginRequested)
     var requestedPermission by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -182,22 +178,11 @@ fun OnboardingRoute(
                             requestedPermission = event.permission
                             permissionLauncher.launch(event.permission)
                         }
-                        OnboardingEvent.OpenInstallPackagesSettings -> {
-                            settingsLauncher.launch(
-                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                    .setData("package:${context.packageName}".toUri()),
-                            )
-                        }
                         OnboardingEvent.OpenAppSettings -> {
                             settingsLauncher.launch(
                                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                                     .setData("package:${context.packageName}".toUri()),
                             )
-                        }
-                        OnboardingEvent.OpenLogin -> openLogin()
-                        is OnboardingEvent.OpenUri -> {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, event.url.toUri()))
-                            viewModel.onExternalActionFinished(event)
                         }
                     }
                 } catch (_: ActivityNotFoundException) {
@@ -216,9 +201,7 @@ fun OnboardingRoute(
         onNext = viewModel::onNext,
         onBack = viewModel::onBack,
         onRetry = viewModel::retryLoading,
-        onLogin = viewModel::onLogin,
         onPermissionAction = viewModel::onPermissionAction,
-        onCommunityAction = viewModel::onCommunityAction,
         onRetryExternalAction = viewModel::retryExternalAction,
         onDismissActionError = viewModel::dismissActionError,
         modifier = modifier,
@@ -231,9 +214,7 @@ fun OnboardingScreen(
     onNext: (OnboardingPageId) -> Unit,
     onBack: (OnboardingPageId) -> Unit,
     onRetry: () -> Unit,
-    onLogin: () -> Unit,
     onPermissionAction: (OnboardingPermissionAction) -> Unit,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
     onRetryExternalAction: () -> Unit,
     onDismissActionError: () -> Unit,
     modifier: Modifier = Modifier,
@@ -276,9 +257,7 @@ fun OnboardingScreen(
                     snackbarHostState = snackbarHostState,
                     onNext = onNext,
                     onBack = onBack,
-                    onLogin = onLogin,
                     onPermissionAction = onPermissionAction,
-                    onCommunityAction = onCommunityAction,
                 )
             }
         }
@@ -357,9 +336,7 @@ private fun OnboardingFlow(
     snackbarHostState: SnackbarHostState,
     onNext: (OnboardingPageId) -> Unit,
     onBack: (OnboardingPageId) -> Unit,
-    onLogin: () -> Unit,
     onPermissionAction: (OnboardingPermissionAction) -> Unit,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
 ) {
     val page = uiState.pages[uiState.currentPage].id
     val palette = page.palette()
@@ -397,9 +374,7 @@ private fun OnboardingFlow(
                     contentInsets =
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom),
                     onNext = onNext,
-                    onLogin = onLogin,
                     onPermissionAction = onPermissionAction,
-                    onCommunityAction = onCommunityAction,
                     modifier = Modifier.weight(0.56f).fillMaxHeight(),
                 )
             }
@@ -427,9 +402,7 @@ private fun OnboardingFlow(
                 shape = RoundedCornerShape(topStart = OnboardingSheetCorner, topEnd = OnboardingSheetCorner),
                 contentInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 onNext = onNext,
-                onLogin = onLogin,
                 onPermissionAction = onPermissionAction,
-                onCommunityAction = onCommunityAction,
                 modifier = Modifier.fillMaxSize().padding(top = stageHeight - OnboardingSheetCorner),
             )
         }
@@ -644,9 +617,7 @@ private fun OnboardingSheet(
     shape: RoundedCornerShape,
     contentInsets: WindowInsets,
     onNext: (OnboardingPageId) -> Unit,
-    onLogin: () -> Unit,
     onPermissionAction: (OnboardingPermissionAction) -> Unit,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier, shape = shape, color = MaterialTheme.colorScheme.surface) {
@@ -658,7 +629,6 @@ private fun OnboardingSheet(
                         uiState = uiState,
                         pageStateHolder = pageStateHolder,
                         onPermissionAction = onPermissionAction,
-                        onCommunityAction = onCommunityAction,
                         modifier = Modifier.fillMaxSize(),
                     )
                     SnackbarHost(
@@ -670,7 +640,6 @@ private fun OnboardingSheet(
                     uiState = uiState,
                     page = page,
                     onNext = onNext,
-                    onLogin = onLogin,
                     maxHeight = actionsMaxHeight,
                 )
             }
@@ -683,7 +652,6 @@ private fun OnboardingPages(
     uiState: OnboardingUiState,
     pageStateHolder: SaveableStateHolder,
     onPermissionAction: (OnboardingPermissionAction) -> Unit,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val animationsDisabled = LocalAnimationsDisabled.current
@@ -714,7 +682,6 @@ private fun OnboardingPages(
                 page = pageId,
                 uiState = uiState,
                 onPermissionAction = onPermissionAction,
-                onCommunityAction = onCommunityAction,
             )
         }
     }
@@ -725,7 +692,6 @@ private fun OnboardingPageContent(
     page: OnboardingPageId,
     uiState: OnboardingUiState,
     onPermissionAction: (OnboardingPermissionAction) -> Unit,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
 ) {
     val pageModel = uiState.pages.first { it.id == page }
     val interactive = !uiState.isBusy && uiState.pages[uiState.currentPage].id == page
@@ -761,14 +727,6 @@ private fun OnboardingPageContent(
                         permissions = uiState.permissions,
                         interactive = interactive,
                         onPermissionAction = onPermissionAction,
-                    )
-                }
-                OnboardingPageId.LOGIN -> LoginContent(uiState.loginBenefits)
-                OnboardingPageId.COMMUNITY -> {
-                    CommunityContent(
-                        actions = uiState.communityActions,
-                        interactive = interactive,
-                        onCommunityAction = onCommunityAction,
                     )
                 }
             }
@@ -851,7 +809,6 @@ private enum class PermissionGroup(
                 OnboardingPermissionId.MICROPHONE,
                 OnboardingPermissionId.BLUETOOTH_CONNECT,
                 OnboardingPermissionId.BLUETOOTH_SCAN,
-                OnboardingPermissionId.APP_INSTALLATION,
             ),
         showsSummary = true,
     ),
@@ -1127,195 +1084,20 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun LoginContent(benefits: List<OnboardingLoginBenefitUiModel>) {
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text(
-            text = stringResource(R.string.onboarding_login_benefits_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.semantics { heading() },
-        )
-        benefits.forEach { benefit ->
-            Row(
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                OnboardingGlyph(
-                    iconResId = benefit.iconResId,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(stringResource(benefit.titleResId), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(benefit.descriptionResId),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.info),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                stringResource(R.string.onboarding_login_optional),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CommunityContent(
-    actions: List<OnboardingCommunityActionUiModel>,
-    interactive: Boolean,
-    onCommunityAction: (OnboardingCommunityActionUiModel) -> Unit,
-) {
-    val destinations = actions.filter { it.id != DonationActionId }
-    val donation = actions.firstOrNull { it.id == DonationActionId }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        destinations.forEach { action ->
-            CommunityLink(
-                action = action,
-                enabled = interactive,
-                onClick = { onCommunityAction(action) },
-            )
-        }
-        if (donation != null) {
-            Spacer(Modifier.height(8.dp))
-            DonationCallout(
-                donation = donation,
-                enabled = interactive,
-                onClick = { onCommunityAction(donation) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun CommunityLink(
-    action: OnboardingCommunityActionUiModel,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OnboardingGlyph(
-                iconResId = action.iconResId,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                polygon = MaterialShapes.Circle,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(stringResource(action.titleResId), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(action.descriptionResId),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                painter = painterResource(R.drawable.link),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DonationCallout(
-    donation: OnboardingCommunityActionUiModel,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            OnboardingGlyph(
-                iconResId = donation.iconResId,
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-                polygon = MaterialShapes.Puffy,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    stringResource(R.string.onboarding_support_optional),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(
-                    onClick = onClick,
-                    enabled = enabled,
-                    shapes = ButtonDefaults.shapes(),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                        ),
-                ) {
-                    Text(stringResource(donation.titleResId))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun OnboardingActions(
     uiState: OnboardingUiState,
     page: OnboardingPageId,
     onNext: (OnboardingPageId) -> Unit,
-    onLogin: () -> Unit,
     maxHeight: Dp,
 ) {
     val primaryLabel =
         when {
             uiState.isCompleting -> R.string.onboarding_saving
-            uiState.completionErrorResId != null && page == OnboardingPageId.COMMUNITY -> R.string.retry
+            uiState.completionErrorResId != null -> R.string.retry
             page == OnboardingPageId.WELCOME -> R.string.onboarding_get_started
-            page == OnboardingPageId.LOGIN -> R.string.onboarding_sign_in
-            page == OnboardingPageId.COMMUNITY -> R.string.onboarding_finish
-            else -> R.string.onboarding_continue
+            else -> R.string.onboarding_finish
         }
-    val showsArrow = !uiState.isCompleting && uiState.completionErrorResId == null && page != OnboardingPageId.LOGIN
+    val showsArrow = !uiState.isCompleting && uiState.completionErrorResId == null
     Column(
         modifier =
             Modifier
@@ -1326,58 +1108,39 @@ private fun OnboardingActions(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (page == OnboardingPageId.COMMUNITY) {
-            uiState.completionErrorResId?.let { message ->
-                Text(
-                    stringResource(message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = OnboardingContentMaxWidth).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
+        uiState.completionErrorResId?.let { message ->
+            Text(
+                stringResource(message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = OnboardingContentMaxWidth).semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
-        Row(
-            modifier = Modifier.widthIn(max = OnboardingContentMaxWidth).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Button(
+            onClick = { onNext(page) },
+            enabled = !uiState.isBusy,
+            shapes = ButtonDefaults.shapes(),
+            modifier =
+                Modifier
+                    .widthIn(max = OnboardingContentMaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight),
+            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
         ) {
-            if (page == OnboardingPageId.LOGIN) {
-                OutlinedButton(
-                    onClick = { onNext(page) },
-                    enabled = !uiState.isBusy,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-                ) {
-                    Text(
-                        stringResource(R.string.onboarding_login_skip),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            Button(
-                onClick = { if (page == OnboardingPageId.LOGIN) onLogin() else onNext(page) },
-                enabled = !uiState.isBusy,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-            ) {
-                Text(
-                    stringResource(primaryLabel),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f, fill = false),
+            Text(
+                stringResource(primaryLabel),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (showsArrow) {
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Icon(
+                    painterResource(R.drawable.arrow_forward),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
                 )
-                if (showsArrow) {
-                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                    Icon(
-                        painterResource(R.drawable.arrow_forward),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                }
             }
         }
     }
@@ -1398,10 +1161,7 @@ private fun OnboardingPageId.palette(): OnboardingPalette {
         OnboardingPageId.PERMISSIONS -> {
             OnboardingPalette(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary, colors.onSecondary)
         }
-        OnboardingPageId.LOGIN -> {
-            OnboardingPalette(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary, colors.onTertiary)
-        }
-        OnboardingPageId.WELCOME, OnboardingPageId.COMMUNITY -> {
+        OnboardingPageId.WELCOME -> {
             OnboardingPalette(colors.primaryContainer, colors.onPrimaryContainer, colors.primary, colors.onPrimary)
         }
     }
@@ -1411,8 +1171,6 @@ private fun OnboardingPageId.heroPolygon(): RoundedPolygon =
     when (this) {
         OnboardingPageId.WELCOME -> MaterialShapes.Cookie12Sided
         OnboardingPageId.PERMISSIONS -> MaterialShapes.Clover4Leaf
-        OnboardingPageId.LOGIN -> MaterialShapes.SoftBurst
-        OnboardingPageId.COMMUNITY -> MaterialShapes.Flower
     }
 
 @DrawableRes
@@ -1420,11 +1178,8 @@ private fun OnboardingPageId.heroIconResId(): Int =
     when (this) {
         OnboardingPageId.WELCOME -> R.drawable.app_icon_small
         OnboardingPageId.PERMISSIONS -> R.drawable.security
-        OnboardingPageId.LOGIN -> R.drawable.account
-        OnboardingPageId.COMMUNITY -> R.drawable.favorite_border
     }
 
-private const val DonationActionId = "donate"
 private const val HeroRotationStep = 45f
 private val OnboardingSheetCorner = 32.dp
 private val OnboardingContentMaxWidth = 560.dp

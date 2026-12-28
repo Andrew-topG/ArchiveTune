@@ -215,7 +215,6 @@
     <string name="history_no_results_title">Keine Treffenden Songs</string>
     <string name="scanning_device">Durchsuche Gerät…</string>
     <string name="settings_internet_subtitle">Proxy-, DNS- und Netzwerkwiedergabeverhalten</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord &amp; Proxy-Anmeldedaten</string>
     <string name="history_remote_empty_desc">Dein synchronisierter Hörverlauf wird hier erscheinen, nachdem du auf YouTube Music Musik angehört hast.</string>
     <string name="local_songs_ready_desc">Spiele lokale Songs von diesem Gerät.</string>
     <string name="local_songs_permission_body">Erlaube den Speicherzugriff, um Audiodateien auf diesem Gerät abzurufen.</string>
@@ -408,7 +407,6 @@
     <string name="backup_category_library_desc">Playlisten, Songs, Verlauf &amp; Künstler</string>
     <string name="backup_category_settings">App-Einstellungen</string>
     <string name="backup_category_settings_desc">Darstellung, Wiedergabe &amp; Einstellungen</string>
-    <string name="backup_category_account">Kontodetails</string>
     <string name="internal_service">Interner Service</string>
     <string name="external_service">Externer Service</string>
     <string name="backup_create_backup_desc">Bibliothek, Einstellungen und Kontodaten exportieren.</string>

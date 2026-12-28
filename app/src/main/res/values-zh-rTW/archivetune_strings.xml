@@ -482,8 +482,6 @@
     <string name="backup_category_library_desc">播放清單、歌曲、歷史記錄和藝人</string>
     <string name="backup_category_settings">應用程式設定</string>
     <string name="backup_category_settings_desc">外觀、播放與偏好設定</string>
-    <string name="backup_category_account">帳戶詳情</string>
-    <string name="backup_category_account_desc">YouTube、Spotify、Last.fm、Libre.fm、Discord 及代理憑證</string>
     <string name="internal_service">內部服務</string>
     <string name="external_service">外部服務</string>
     <string name="restore_invalid_file">所選檔案不是有效的備份歸檔檔案。</string>

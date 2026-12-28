@@ -29,7 +29,6 @@ class ObserveImmersivePlayerUseCase @Inject constructor(
 ) {
     val canvasPolicy = canvasPlaybackUseCase.policy
     val canvasRevision = canvasPlaybackUseCase.revision
-    val spotifyConnected = canvasPlaybackUseCase.spotifyConnected
 
     operator fun invoke(): Flow<ImmersivePlayerData?> = repository.observePlayer()
 

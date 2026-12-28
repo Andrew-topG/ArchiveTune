@@ -792,7 +792,6 @@
     <string name="eq_bands_description">آلہ کے ہر ظاہر شدہ تعدد بینڈ کو مرتب کیا جائے</string>
     <string name="update_notification_text">‫%s ArchiveTune اب دستیاب ہے‬</string>
     <string name="permissions_title">‫ArchiveTune کو بہترین کام کرنے کی اجازت دیں</string>
-    <string name="onboarding_welcome_title">‫ArchiveTune میں خوش آمدید</string>
     <string name="eq_signal">اشارہ</string>
     <string name="eq_signal_description">پیداوار لیولوں پر کنٹرول اور کترن سے تحفظ</string>
     <string name="eq_output_gain_description">تساوی ساز کی آخری پیداوار کو کاٹیں یا توسیع کریں</string>

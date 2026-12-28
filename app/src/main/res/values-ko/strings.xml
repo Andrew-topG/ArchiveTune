@@ -817,7 +817,6 @@
     <string name="lastfm_login_failed">로그인 실패 다시 시도해주세요.</string>
     <string name="duration_seconds_short">%1$d초</string>
     <string name="percent_format">%1$d%%</string>
-    <string name="onboarding_welcome_title">ArchiveTune에 오신 것을 환영합니다</string>
     <string name="onboarding_welcome_subtitle">당신만의 특별한 음악 보관함을 함께 완성해 보세요.</string>
     <string name="onboarding_permissions_title">필수 권한 설정</string>
     <string name="onboarding_permissions_subtitle">끊김 없는 음악 감상 환경을 구축하기 위해 아래의 권한 허용이 필요합니다.</string>

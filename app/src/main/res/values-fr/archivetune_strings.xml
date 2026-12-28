@@ -294,8 +294,6 @@
     <string name="backup_category_library_desc">Playlists, titres, historique &amp; artistes</string>
     <string name="backup_category_settings">Paramètres de l\'application</string>
     <string name="backup_category_settings_desc">Apparence, lecture &amp; préférences</string>
-    <string name="backup_category_account">Détails du compte</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord et identifiants de proxy</string>
     <string name="aod_customize_thumbnail_size">Taille des miniatures</string>
     <string name="aod_control_filled">Rempli</string>
     <string name="music_recognition_history">Historique de reconnaissance</string>

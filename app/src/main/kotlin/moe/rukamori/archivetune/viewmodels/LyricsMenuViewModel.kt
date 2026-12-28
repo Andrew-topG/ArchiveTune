@@ -7,7 +7,6 @@
 
 package moe.rukamori.archivetune.viewmodels
 
-import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.datastore.preferences.core.edit
@@ -16,7 +15,6 @@ import androidx.lifecycle.viewModelScope
 import com.google.common.collect.ImmutableList
 import com.google.common.collect.ImmutableMap
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,25 +24,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.ai.AiLyricsSongContext
-import moe.rukamori.archivetune.ai.AiLyricsTranslator
-import moe.rukamori.archivetune.ai.AiServiceConfig
-import moe.rukamori.archivetune.constants.AiApiKeyKey
-import moe.rukamori.archivetune.constants.AiApiValidationStatus
-import moe.rukamori.archivetune.constants.AiApiValidationStatusKey
-import moe.rukamori.archivetune.constants.AiCustomEndpointKey
-import moe.rukamori.archivetune.constants.AiCustomModelKey
-import moe.rukamori.archivetune.constants.AiCustomPromptKey
-import moe.rukamori.archivetune.constants.AiProvider
-import moe.rukamori.archivetune.constants.AiProviderKey
-import moe.rukamori.archivetune.constants.AiRequestParametersKey
-import moe.rukamori.archivetune.constants.AiSelectedModelKey
 import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.db.entities.LyricsEntity
-import moe.rukamori.archivetune.extensions.toEnum
 import moe.rukamori.archivetune.lyrics.LyricsHelper
 import moe.rukamori.archivetune.lyrics.LyricsResult
 import moe.rukamori.archivetune.lyrics.LyricsUtils
@@ -55,7 +38,6 @@ import moe.rukamori.archivetune.lyrics.translation.TranslateLyricsResult
 import moe.rukamori.archivetune.lyrics.translation.TranslateLyricsUseCase
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.utils.NetworkConnectivityObserver
-import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.reportException
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -130,7 +112,6 @@ enum class LyricsRefetchResult {
 class LyricsMenuViewModel
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
         private val lyricsHelper: LyricsHelper,
         val database: MusicDatabase,
         private val networkConnectivity: NetworkConnectivityObserver,
@@ -138,7 +119,6 @@ class LyricsMenuViewModel
     ) : ViewModel() {
         private var job: Job? = null
         private var translationJob: Job? = null
-        private var aiTranslationJob: Job? = null
         private val searchGeneration = AtomicLong(0L)
         private val _lyricsSearchState = MutableStateFlow<LyricsSearchScreenState>(LyricsSearchScreenState.Empty)
         val lyricsSearchState: StateFlow<LyricsSearchScreenState> = _lyricsSearchState.asStateFlow()
@@ -146,14 +126,10 @@ class LyricsMenuViewModel
         val isRefetching: StateFlow<Boolean> = _isRefetching.asStateFlow()
         private val _refetchCompletionEvents = MutableSharedFlow<LyricsRefetchResult>(extraBufferCapacity = 1)
         val refetchCompletionEvents: SharedFlow<LyricsRefetchResult> = _refetchCompletionEvents.asSharedFlow()
-        val isAiTranslating = MutableStateFlow(false)
 
         private val _lyricsTranslationState =
             MutableStateFlow<LyricsTranslationScreenState>(LyricsTranslationScreenState.Empty)
         val lyricsTranslationState: StateFlow<LyricsTranslationScreenState> = _lyricsTranslationState.asStateFlow()
-
-        private val _aiTranslationEvents = MutableSharedFlow<String>()
-        val aiTranslationEvents: SharedFlow<String> = _aiTranslationEvents.asSharedFlow()
 
         private val _isNetworkAvailable = MutableStateFlow(false)
         val isNetworkAvailable: StateFlow<Boolean> = _isNetworkAvailable.asStateFlow()
@@ -379,77 +355,10 @@ class LyricsMenuViewModel
             }
         }
 
-        fun translateLyricsWithAi(
-            mediaMetadata: MediaMetadata,
-            lyrics: String,
-            targetLanguage: String,
-        ) {
-            if (isAiTranslating.value || lyrics.isBlank()) return
-            aiTranslationJob =
-                viewModelScope.launch(Dispatchers.IO) {
-                    isAiTranslating.value = true
-                    try {
-                        val prefs = context.dataStore.data.first()
-                        val translatedLyrics =
-                            AiLyricsTranslator().translate(
-                                config =
-                                    AiServiceConfig(
-                                        provider = prefs[AiProviderKey].toEnum(AiProvider.NONE),
-                                        apiKey = prefs[AiApiKeyKey].orEmpty(),
-                                        customEndpoint = prefs[AiCustomEndpointKey].orEmpty(),
-                                        requestParameters = prefs[AiRequestParametersKey].orEmpty(),
-                                        model =
-                                            if (prefs[AiProviderKey].toEnum(AiProvider.NONE) == AiProvider.CUSTOM) {
-                                                prefs[AiCustomModelKey].orEmpty()
-                                            } else {
-                                                prefs[AiSelectedModelKey].orEmpty()
-                                            },
-                                    ),
-                                lyrics = lyrics,
-                                targetLanguage = targetLanguage.ifBlank { "ENGLISH" },
-                                song =
-                                    AiLyricsSongContext(
-                                        title = mediaMetadata.title,
-                                        artist = mediaMetadata.artists.joinToString(", ") { it.name },
-                                    ),
-                                customPrompt = prefs[AiCustomPromptKey].orEmpty(),
-                            )
-                        val usableLyrics = usableTranslatedLyrics(translatedLyrics)
-                        if (usableLyrics == null) {
-                            _aiTranslationEvents.emit(context.getString(R.string.translation_failed))
-                            return@launch
-                        }
-                        database.query {
-                            replaceLyricsKeepingProvider(
-                                id = mediaMetadata.id,
-                                lyrics = usableLyrics,
-                                source = LyricsEntity.Source.AI_TRANSLATION.value,
-                            )
-                        }
-                        val msg = context.getString(R.string.translation_success)
-                        _aiTranslationEvents.emit(msg)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        val msg = context.getString(R.string.translation_failed) + ": " + (e.localizedMessage ?: e.toString())
-                        _aiTranslationEvents.emit(msg)
-                    } finally {
-                        isAiTranslating.value = false
-                        aiTranslationJob = null
-                    }
-                }
-        }
-
         private fun usableTranslatedLyrics(lyrics: String): String? =
             LyricsUtils
                 .normalizeLyricsText(lyrics)
                 .takeIf(LyricsUtils::hasMeaningfulLyricsContent)
-
-        fun cancelAiTranslation() {
-            aiTranslationJob?.cancel()
-            aiTranslationJob = null
-            isAiTranslating.value = false
-        }
 
         private fun List<LyricsSearchResultUiModel>.toSuccessState(isSearching: Boolean): LyricsSearchScreenState.Success {
             val counts = ImmutableMap.builder<LyricsSearchFormat, Int>()

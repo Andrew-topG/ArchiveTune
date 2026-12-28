@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -110,12 +109,8 @@ import androidx.media3.common.PlaybackException
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.modules.ModuleCheckStatus
-import moe.rukamori.archivetune.playback.ConsultedModule
 import moe.rukamori.archivetune.playback.PlaybackFailure
 import moe.rukamori.archivetune.playback.PlaybackFailureSource
-import moe.rukamori.archivetune.ui.screens.settings.ModuleProviderIcon
-import java.text.DecimalFormat
 
 internal enum class PlaybackFailureStep {
     Source,
@@ -256,8 +251,7 @@ fun PlaybackErrorDialog(
                             sourceIcon = presentation?.icon ?: R.drawable.music_note,
                             step = step,
                             connectionSkipped =
-                                source is PlaybackFailureSource.LocalFile ||
-                                    (source is PlaybackFailureSource.Module && source.offline),
+                                source is PlaybackFailureSource.LocalFile,
                             animate = animate,
                         )
                     }
@@ -758,21 +752,12 @@ private fun PlaybackSourceCard(
     val colors = MaterialTheme.colorScheme
     val avatarShape: Shape =
         when (source) {
-            is PlaybackFailureSource.Module, PlaybackFailureSource.ModulePipeline -> MaterialShapes.Cookie9Sided.toShape()
             is PlaybackFailureSource.YouTubeMusic -> MaterialShapes.Sunny.toShape()
             is PlaybackFailureSource.DirectLink -> MaterialShapes.Clover4Leaf.toShape()
             PlaybackFailureSource.LocalFile -> MaterialShapes.Cookie4Sided.toShape()
         }
-    val avatarColor =
-        when (source) {
-            is PlaybackFailureSource.Module, PlaybackFailureSource.ModulePipeline -> colors.tertiaryContainer
-            else -> colors.secondaryContainer
-        }
-    val avatarContent =
-        when (source) {
-            is PlaybackFailureSource.Module, PlaybackFailureSource.ModulePipeline -> colors.onTertiaryContainer
-            else -> colors.onSecondaryContainer
-        }
+    val avatarColor = colors.secondaryContainer
+    val avatarContent = colors.onSecondaryContainer
 
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -794,17 +779,12 @@ private fun PlaybackSourceCard(
                             .background(avatarColor, avatarShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val icon = (source as? PlaybackFailureSource.Module)?.icon
-                    if (icon != null) {
-                        ModuleProviderIcon(icon = icon, size = PlaybackErrorSourceIconSize)
-                    } else {
-                        Icon(
-                            painter = painterResource(presentation.icon),
-                            contentDescription = null,
-                            tint = avatarContent,
-                            modifier = Modifier.size(PlaybackErrorSourceIconSize),
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(presentation.icon),
+                        contentDescription = null,
+                        tint = avatarContent,
+                        modifier = Modifier.size(PlaybackErrorSourceIconSize),
+                    )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -834,13 +814,6 @@ private fun PlaybackSourceCard(
                 }
             }
             PlaybackSourceVerdict(text = presentation.verdict, blamesSource = presentation.blamesSource)
-            when (source) {
-                is PlaybackFailureSource.Module -> PlaybackModuleStreamTags(source)
-                is PlaybackFailureSource.YouTubeMusic -> {
-                    if (source.consultedModules.isNotEmpty()) PlaybackConsultedModules(source.consultedModules)
-                }
-                else -> Unit
-            }
         }
     }
 }
@@ -876,93 +849,6 @@ private fun PlaybackSourceVerdict(
     }
 }
 
-@Composable
-private fun PlaybackModuleStreamTags(source: PlaybackFailureSource.Module) {
-    val format = listOf(source.mimeType, source.codecs).filter(String::isNotBlank).joinToString(" · ")
-    val sampleRate =
-        source.sampleRate?.takeIf { it > 0 }?.let {
-            stringResource(R.string.playback_error_sample_rate, DecimalFormat("0.#").format(it / 1000.0))
-        }
-    val tags =
-        listOfNotNull(
-            source.upstream.takeIf(String::isNotBlank)?.let { stringResource(R.string.modules_upstream, it) },
-            source.variant.takeIf(String::isNotBlank)?.let { stringResource(R.string.modules_variant, it) },
-            format.takeIf(String::isNotBlank),
-            source.bitrate.takeIf { it > 0 }?.let { stringResource(R.string.playback_error_bitrate, it / 1000) },
-            sampleRate,
-            if (source.offline) stringResource(R.string.offline) else null,
-        )
-    if (tags.isEmpty()) return
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        tags.forEach { tag ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Text(
-                    text = tag,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlaybackConsultedModules(modules: List<ConsultedModule>) {
-    val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.playback_error_modules_tried),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
-        modules.forEachIndexed { index, module ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.semantics(mergeDescendants = true) {},
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .sizeIn(minWidth = 24.dp, minHeight = 24.dp)
-                            .background(colors.tertiaryContainer, CircleShape)
-                            .padding(horizontal = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = (index + 1).toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onTertiaryContainer,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = module.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(consultedModuleStatus(module.status)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun PlaybackErrorDiagnostics(
@@ -1355,41 +1241,7 @@ private fun playbackSourcePresentation(
     step: PlaybackFailureStep?,
 ): PlaybackSourcePresentation =
     when (source) {
-        is PlaybackFailureSource.Module -> {
-            val details = listOf(source.version, source.author).filter(String::isNotBlank).joinToString(" · ")
-            PlaybackSourcePresentation(
-                name = source.name,
-                subtitle =
-                    if (details.isNotBlank()) {
-                        stringResource(R.string.playback_error_source_module_version, details)
-                    } else {
-                        stringResource(R.string.playback_error_source_module)
-                    },
-                icon = R.drawable.extension,
-                verdict =
-                    when {
-                        source.moduleMessage != null ->
-                            stringResource(R.string.playback_error_verdict_module_message, source.name, source.moduleMessage)
-                        source.preparationFailed -> stringResource(R.string.playback_error_verdict_module_preparation)
-                        step == PlaybackFailureStep.Device -> stringResource(R.string.playback_error_verdict_module_device)
-                        step == PlaybackFailureStep.Connection -> stringResource(R.string.playback_error_verdict_connection, source.name)
-                        else -> stringResource(R.string.playback_error_verdict_module)
-                    },
-                blamesSource = source.moduleMessage != null || source.preparationFailed || step == PlaybackFailureStep.Source || step == null,
-            )
-        }
-
-        PlaybackFailureSource.ModulePipeline -> {
-            PlaybackSourcePresentation(
-                name = stringResource(R.string.modules_title),
-                subtitle = null,
-                icon = R.drawable.extension,
-                verdict = stringResource(R.string.playback_error_verdict_module_pipeline),
-                blamesSource = true,
-            )
-        }
-
-        is PlaybackFailureSource.YouTubeMusic -> {
+                is PlaybackFailureSource.YouTubeMusic -> {
             val name = stringResource(R.string.playback_error_source_youtube_music)
             PlaybackSourcePresentation(
                 name = name,
@@ -1399,7 +1251,6 @@ private fun playbackSourcePresentation(
                     when {
                         step == PlaybackFailureStep.Device -> stringResource(R.string.playback_error_verdict_youtube_music_device)
                         step == PlaybackFailureStep.Connection -> stringResource(R.string.playback_error_verdict_connection, name)
-                        source.consultedModules.isNotEmpty() -> stringResource(R.string.playback_error_verdict_youtube_music_fallback)
                         else -> stringResource(R.string.playback_error_verdict_youtube_music)
                     },
                 blamesSource = step == PlaybackFailureStep.Source || step == null,
@@ -1438,57 +1289,16 @@ private fun playbackFailureStep(
     source: PlaybackFailureSource?,
 ): PlaybackFailureStep? =
     when {
-        source is PlaybackFailureSource.ModulePipeline -> PlaybackFailureStep.Source
-        source is PlaybackFailureSource.Module && source.preparationFailed -> PlaybackFailureStep.Source
         kind == PlaybackErrorKind.NoInternet || kind == PlaybackErrorKind.Timeout -> PlaybackFailureStep.Connection
         kind == PlaybackErrorKind.Decoder -> PlaybackFailureStep.Device
         kind == PlaybackErrorKind.Unknown -> null
         else -> PlaybackFailureStep.Source
     }
 
-@StringRes
-private fun consultedModuleStatus(status: ModuleCheckStatus?): Int =
-    when (status) {
-        null -> R.string.playback_error_module_cached_result
-        ModuleCheckStatus.READY -> R.string.modules_ready
-        ModuleCheckStatus.CONFIGURATION -> R.string.modules_needs_configuration
-        ModuleCheckStatus.UNAVAILABLE -> R.string.modules_unavailable
-        ModuleCheckStatus.FAILED -> R.string.modules_failed
-        ModuleCheckStatus.NO_MATCH -> R.string.modules_no_match
-        ModuleCheckStatus.RESOLVED -> R.string.modules_resolved
-        ModuleCheckStatus.TIMEOUT -> R.string.modules_timeout
-    }
 
 private fun playbackFailureSourceReport(source: PlaybackFailureSource): String =
     when (source) {
-        is PlaybackFailureSource.Module -> {
-            listOf(
-                "module",
-                "name=${source.name}",
-                "version=${source.version}",
-                "upstream=${source.upstream}",
-                "variant=${source.variant}",
-                "format=${listOf(source.mimeType, source.codecs).filter(String::isNotBlank).joinToString(" ")}",
-                "bitrate=${source.bitrate}",
-                "sampleRate=${source.sampleRate ?: 0}",
-                "offline=${source.offline}",
-                "preparationFailed=${source.preparationFailed}",
-                "moduleHandled=${source.moduleMessage != null}",
-            ).joinToString("; ")
-        }
-
-        PlaybackFailureSource.ModulePipeline -> {
-            "module-pipeline"
-        }
-
-        is PlaybackFailureSource.YouTubeMusic -> {
-            if (source.consultedModules.isEmpty()) {
-                "youtube-music"
-            } else {
-                "youtube-music; modulesTried=" +
-                    source.consultedModules.joinToString(", ") { "${it.name}:${it.status?.name ?: "CACHED"}" }
-            }
-        }
+        PlaybackFailureSource.YouTubeMusic -> "youtube-music"
 
         is PlaybackFailureSource.DirectLink -> {
             "direct; host=${source.host}"

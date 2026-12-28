@@ -45,7 +45,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +89,6 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.LibraryFilter
-import moe.rukamori.archivetune.constants.ShowSpotifyPlaylistsKey
 import moe.rukamori.archivetune.db.entities.Album
 import moe.rukamori.archivetune.db.entities.Artist
 import moe.rukamori.archivetune.db.entities.Playlist
@@ -98,17 +96,12 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.LocalAlbumRadio
-import moe.rukamori.archivetune.spotify.SpotifyLibraryViewModel
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
-import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LibraryMixViewModel
 import moe.rukamori.archivetune.viewmodels.LibraryRefreshState
-import moe.rukamori.archivetune.viewmodels.LibraryTopMixEmptyReason
-import moe.rukamori.archivetune.viewmodels.LibraryTopMixUiModel
-import moe.rukamori.archivetune.viewmodels.LibraryTopMixesUiState
 import moe.rukamori.archivetune.viewmodels.MostPlayedAlbumUiModel
 import moe.rukamori.archivetune.viewmodels.MostPlayedAlbumUiState
 
@@ -121,7 +114,6 @@ fun LibraryMixScreen(
     selectedTagIds: Set<String>,
     onTabSelected: (LibraryFilter) -> Unit,
     viewModel: LibraryMixViewModel = hiltViewModel(),
-    spotifyLibraryViewModel: SpotifyLibraryViewModel = hiltViewModel(),
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val coroutineScope = rememberCoroutineScope()
@@ -148,9 +140,6 @@ fun LibraryMixScreen(
     val refreshLibrary = remember(viewModel) { { viewModel.syncAllLibrary() } }
     val onRefreshErrorShown = remember(viewModel) { { viewModel.onRefreshErrorShown() } }
     val mostPlayedAlbumUiState by viewModel.mostPlayedAlbumUiState.collectAsStateWithLifecycle()
-    val topMixesUiState by viewModel.topMixesUiState.collectAsStateWithLifecycle()
-    val spotifyPlaylists by spotifyLibraryViewModel.playlists.collectAsStateWithLifecycle()
-    val (showSpotifyPlaylists) = rememberPreference(ShowSpotifyPlaylistsKey, false)
 
     val filteredPlaylistIds by database
         .playlistIdsByTags(
@@ -165,15 +154,9 @@ fun LibraryMixScreen(
                 matchesName && matchesTags && !playlist.playlist.isHidden
             }
         }
-    val visibleSpotifyPlaylists = if (showSpotifyPlaylists) spotifyPlaylists else emptyList()
     val recentMediaItems = remember(recentSongs) { recentSongs.map { it.toMediaItem() } }
     val recentlyPlayedTitle = stringResource(R.string.recently_played)
 
-    LaunchedEffect(viewModel) {
-        viewModel.topMixEvents.collect { message ->
-            snackbarHostState.showSnackbar(message)
-        }
-    }
     LibraryRefreshFeedbackEffect(
         state = refreshState,
         snackbarHostState = snackbarHostState,
@@ -313,22 +296,10 @@ fun LibraryMixScreen(
                     }
                 }
 
-                item(key = "top_mixes", contentType = "top_mixes") {
-                    TopMixesSection(
-                        state = topMixesUiState,
-                        onRefresh = viewModel::refreshTopMixes,
-                        onConfigureAi = { navController.navigate("settings/ai_integration") },
-                        onPlayMix = { mix ->
-                            playerConnection.playQueue(
-                                ListQueue(title = mix.title, items = mix.tracks.map { it.toMediaItem() }),
-                            )
-                        },
-                    )
-                }
 
-                if (visiblePlaylists.isNotEmpty() || visibleSpotifyPlaylists.isNotEmpty() || filterContent != null) {
+                if (visiblePlaylists.isNotEmpty() || filterContent != null) {
                     item(key = "your_playlists", contentType = "media_row") {
-                        val playlistCount = visiblePlaylists.size + visibleSpotifyPlaylists.size
+                        val playlistCount = visiblePlaylists.size
                         LibraryMixSection(
                             title = stringResource(R.string.your_playlists),
                             subtitle = pluralStringResource(R.plurals.n_playlist, playlistCount, playlistCount),
@@ -359,17 +330,6 @@ fun LibraryMixScreen(
                                                 placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                                                 fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                                             ),
-                                    )
-                                }
-                                items(
-                                    items = visibleSpotifyPlaylists.take(LibraryMixRowLimit),
-                                    key = { playlist -> "spotify_playlist_${playlist.id}" },
-                                    contentType = { "library_spotify_playlist" },
-                                ) { playlist ->
-                                    SpotifyPlaylistTile(
-                                        playlist = playlist,
-                                        onClick = { navController.navigate("spotify_playlist/${playlist.id}") },
-                                        modifier = Modifier.width(148.dp),
                                     )
                                 }
                             }
@@ -957,276 +917,3 @@ private fun MixArtistAvatar(
     }
 }
 
-@Composable
-private fun TopMixesSection(
-    state: LibraryTopMixesUiState,
-    onRefresh: () -> Unit,
-    onConfigureAi: () -> Unit,
-    onPlayMix: (LibraryTopMixUiModel) -> Unit,
-) {
-    val isRefreshing =
-        when (state) {
-            LibraryTopMixesUiState.Loading -> true
-            is LibraryTopMixesUiState.Empty -> state.isRefreshing
-            is LibraryTopMixesUiState.Success -> state.isRefreshing
-            is LibraryTopMixesUiState.Error -> false
-        }
-    val showRefresh =
-        state !is LibraryTopMixesUiState.Loading &&
-            !(state is LibraryTopMixesUiState.Empty && state.reason == LibraryTopMixEmptyReason.AI_NOT_CONFIGURED)
-
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        LibrarySectionHeader(
-            title = stringResource(R.string.top_mixes),
-            trailingContent = {
-                when {
-                    isRefreshing -> {
-                        LoadingIndicator(
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .size(40.dp),
-                        )
-                    }
-
-                    showRefresh -> {
-                        IconButton(
-                            onClick = onRefresh,
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.sync),
-                                contentDescription = stringResource(R.string.library_top_mixes_refresh),
-                            )
-                        }
-                    }
-                }
-            },
-        )
-
-        when (state) {
-            LibraryTopMixesUiState.Loading -> {
-                TopMixesMessage(message = stringResource(R.string.library_top_mixes_loading))
-            }
-
-            is LibraryTopMixesUiState.Error -> {
-                TopMixesMessage(message = state.message)
-            }
-
-            is LibraryTopMixesUiState.Empty -> {
-                TopMixesEmptyCard(
-                    reason = state.reason,
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = onRefresh,
-                    onConfigureAi = onConfigureAi,
-                )
-            }
-
-            is LibraryTopMixesUiState.Success -> {
-                if (state.mixes.isEmpty()) {
-                    TopMixesMessage(message = stringResource(R.string.library_top_mixes_no_recent_history))
-                } else {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = LibraryContentHorizontalPadding),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        items(
-                            items = state.mixes,
-                            key = { mix -> mix.id },
-                            contentType = { "library_top_mix" },
-                        ) { mix ->
-                            TopMixCard(
-                                mix = mix,
-                                onPlay = { onPlayMix(mix) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopMixesMessage(message: String) {
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = LibraryContentHorizontalPadding),
-    )
-}
-
-@Composable
-private fun TopMixesEmptyCard(
-    reason: LibraryTopMixEmptyReason,
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit,
-    onConfigureAi: () -> Unit,
-) {
-    val sparkleShape = MaterialShapes.Sunny.toShape()
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = LibraryContentHorizontalPadding),
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer, sparkleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.auto_awesome),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text =
-                        stringResource(
-                            when (reason) {
-                                LibraryTopMixEmptyReason.AI_NOT_CONFIGURED -> R.string.library_top_mixes_ai_not_configured_title
-                                LibraryTopMixEmptyReason.NO_RECENT_HISTORY -> R.string.library_top_mixes_no_recent_history_title
-                            },
-                        ),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            when (reason) {
-                                LibraryTopMixEmptyReason.AI_NOT_CONFIGURED -> R.string.library_top_mixes_ai_not_configured_desc
-                                LibraryTopMixEmptyReason.NO_RECENT_HISTORY -> R.string.library_top_mixes_no_recent_history
-                            },
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                if (reason == LibraryTopMixEmptyReason.AI_NOT_CONFIGURED) {
-                    Button(
-                        onClick = onConfigureAi,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(text = stringResource(R.string.library_top_mixes_configure_ai))
-                    }
-                } else {
-                    FilledTonalButton(
-                        onClick = onRefresh,
-                        enabled = !isRefreshing,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(text = stringResource(R.string.library_top_mixes_refresh))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopMixCard(
-    mix: LibraryTopMixUiModel,
-    onPlay: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val scale by rememberLibraryPressScale(interactionSource)
-    val artworkUrls = remember(mix.tracks) { mix.tracks.mapNotNull { it.thumbnailUrl }.distinct().take(3) }
-    val ringColor = MaterialTheme.colorScheme.secondaryContainer
-
-    Surface(
-        onClick = onPlay,
-        interactionSource = interactionSource,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier =
-            Modifier
-                .width(232.dp)
-                .heightIn(min = 168.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(modifier = Modifier.height(48.dp)) {
-                artworkUrls.forEachIndexed { index, url ->
-                    AsyncImage(
-                        model = url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                            Modifier
-                                .offset(x = (index * 32).dp)
-                                .size(48.dp)
-                                .border(width = 2.dp, color = ringColor, shape = CircleShape)
-                                .padding(2.dp)
-                                .clip(CircleShape),
-                    )
-                }
-            }
-            Column {
-                Text(
-                    text = mix.title,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = mix.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = pluralStringResource(R.plurals.n_song, mix.tracks.size, mix.tracks.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .size(40.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.play),
-                        contentDescription = stringResource(R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-    }
-}

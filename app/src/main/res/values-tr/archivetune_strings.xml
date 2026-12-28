@@ -550,8 +550,6 @@
     <string name="backup_category_library_desc">Oynatma listeleri, şarkılar, geçmiş &amp; sanatçılar</string>
     <string name="backup_category_settings">Uygulama Ayarları</string>
     <string name="backup_category_settings_desc">Görünüm, oynatma &amp; tercihler</string>
-    <string name="backup_category_account">Hesap Detayları</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord &amp; vekil kimlik bilgileri</string>
     <string name="backup_category_downloads">Çevrimdışı şarkıları tekrar indir</string>
     <string name="backup_category_downloads_desc">Geri yüklemede tekrar indirilecek</string>
     <string name="internal_service">Dahili Servis</string>

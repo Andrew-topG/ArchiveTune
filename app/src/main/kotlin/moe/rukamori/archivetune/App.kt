@@ -46,12 +46,10 @@ import moe.rukamori.archivetune.innertube.PlaybackAuthState
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeLocale
 import moe.rukamori.archivetune.kugou.KuGou
-import moe.rukamori.archivetune.lastfm.LastFM
 import moe.rukamori.archivetune.lrcred.LrcRed
 import moe.rukamori.archivetune.paxsenix.PaxsenixLyrics
 import moe.rukamori.archivetune.playback.stream.ResolveAudioStreamUseCase
 import moe.rukamori.archivetune.playback.stream.YoutubeiStreamRepository
-import moe.rukamori.archivetune.scrobbling.LastFmServiceConfig
 import moe.rukamori.archivetune.storage.StorageFolderKind
 import moe.rukamori.archivetune.storage.StorageLocationRepository
 import moe.rukamori.archivetune.ui.screens.settings.ThemePalettes
@@ -204,10 +202,6 @@ class App :
         if (languageTag == "zh-TW") {
             KuGou.useTraditionalChinese = true
         }
-        LastFM.initialize(
-            apiKey = BuildConfig.LASTFM_API_KEY,
-            secret = BuildConfig.LASTFM_SECRET,
-        )
     }
 
     private fun initializeDeferredAsync() {
@@ -233,8 +227,6 @@ class App :
                 }
 
                 PaxsenixLyrics.setApiKey(prefs[PaxsenixApiKeyKey].orEmpty())
-                LastFmServiceConfig.fromPreferences(prefs).apply(prefs[LastFMSessionKey])
-
                 ProxyUtils.applyYouTubeProxy(
                     enabled = prefs[ProxyEnabledKey] == true,
                     type = prefs[ProxyTypeKey].toEnum(defaultValue = Proxy.Type.HTTP),
@@ -393,15 +385,6 @@ class App :
             } catch (e: Exception) {
                 reportException(e)
             }
-        }
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { prefs ->
-                    LastFmServiceConfig.fromPreferences(prefs) to prefs[LastFMSessionKey]
-                }.distinctUntilChanged()
-                .collect { (serviceConfig, sessionKey) ->
-                    serviceConfig.apply(sessionKey)
-                }
         }
     }
 

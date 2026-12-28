@@ -22,8 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import moe.rukamori.archivetune.aicontentfilter.FilterAiContentUseCase
-import moe.rukamori.archivetune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.innertube.YouTube
@@ -82,8 +80,6 @@ class OnlineSearchViewModel
     constructor(
         @ApplicationContext val context: Context,
         private val savedStateHandle: SavedStateHandle,
-        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
-        private val filterAiContent: FilterAiContentUseCase,
     ) : ViewModel() {
         val query =
             decodeOnlineSearchQuery(
@@ -214,19 +210,13 @@ class OnlineSearchViewModel
                 YouTube
                     .searchSummary(query)
                     .onSuccess {
-                        val aiContentFilterPolicy = loadAiContentFilterPolicy()
                         val contentFilteredPage =
                             it
                                 .filterExplicit(hideExplicit())
                                 .filterVideo(hideVideo())
                         summaryPage =
                             contentFilteredPage.copy(
-                                summaries =
-                                    contentFilteredPage.summaries.mapNotNull { summary ->
-                                        summary
-                                            .copy(items = filterAiContent(summary.items, aiContentFilterPolicy))
-                                            .takeIf { filteredSummary -> filteredSummary.items.isNotEmpty() }
-                                    },
+                                summaries = contentFilteredPage.summaries.filter { it.items.isNotEmpty() },
                             )
                     }.onFailure {
                         summaryError = it.toSearchLoadError()
@@ -246,16 +236,12 @@ class OnlineSearchViewModel
                 YouTube
                     .search(query, filter)
                     .onSuccess { result ->
-                        val aiContentFilterPolicy = loadAiContentFilterPolicy()
                         viewStateMap[filterKey] =
                             ItemsPage(
-                                filterAiContent(
-                                    result.items
-                                        .distinctBy { it.id }
-                                        .filterExplicit(hideExplicit())
-                                        .filterVideo(hideVideo()),
-                                    aiContentFilterPolicy,
-                                ),
+                                result.items
+                                    .distinctBy { it.id }
+                                    .filterExplicit(hideExplicit())
+                                    .filterVideo(hideVideo()),
                                 result.continuation,
                             )
                     }.onFailure {
@@ -280,14 +266,10 @@ class OnlineSearchViewModel
                     YouTube
                         .searchContinuation(continuation)
                         .onSuccess { searchResult ->
-                            val aiContentFilterPolicy = loadAiContentFilterPolicy()
-                            val continuedItems =
-                                filterAiContent(
-                                    searchResult.items
-                                        .filterExplicit(hideExplicit())
-                                        .filterVideo(hideVideo()),
-                                    aiContentFilterPolicy,
-                                )
+                                val continuedItems =
+                                searchResult.items
+                                    .filterExplicit(hideExplicit())
+                                    .filterVideo(hideVideo())
                             val current = viewStateMap[filterKey] ?: viewState
                             viewStateMap[filterKey] =
                                 ItemsPage(

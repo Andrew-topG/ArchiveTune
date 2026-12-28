@@ -65,12 +65,8 @@ import moe.rukamori.archivetune.playback.MusicService.Companion.PERSISTENT_QUEUE
 import moe.rukamori.archivetune.playlistexport.ExportPlaylistAsCsvUseCase
 import moe.rukamori.archivetune.playlistexport.ExportablePlaylist
 import moe.rukamori.archivetune.playlistexport.ObserveExportablePlaylistsUseCase
-import moe.rukamori.archivetune.updates.WhatsNewRepository
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.reportException
-import moe.rukamori.archivetune.modules.ModuleRepository
-import moe.rukamori.archivetune.modules.RestoreModuleBackupUseCase
-import moe.rukamori.archivetune.modules.readModuleBytes
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.FileOutputStream
@@ -263,7 +259,6 @@ class BackupRestoreViewModel
         private val updateScheduledBackup: UpdateScheduledBackupUseCase,
         private val observeExportablePlaylists: ObserveExportablePlaylistsUseCase,
         private val exportPlaylistAsCsv: ExportPlaylistAsCsvUseCase,
-        private val restoreModuleBackup: RestoreModuleBackupUseCase,
     ) : ViewModel() {
         private val _backupRestoreProgress = MutableStateFlow<BackupRestoreProgressUi?>(null)
         val backupRestoreProgress: StateFlow<BackupRestoreProgressUi?> = _backupRestoreProgress.asStateFlow()
@@ -615,7 +610,7 @@ class BackupRestoreViewModel
 
                         val restoreEntries =
                             entryNames.filter { name ->
-                                (includeSettings && (name == SETTINGS_XML_FILENAME || name == SETTINGS_FILENAME || name == ModuleRepository.BACKUP_ENTRY)) ||
+                                (includeSettings && (name == SETTINGS_XML_FILENAME || name == SETTINGS_FILENAME)) ||
                                     (
                                         includeLibrary && (
                                             name == InternalDatabase.DB_NAME ||
@@ -662,10 +657,6 @@ class BackupRestoreViewModel
                                             continue
                                         }
                                         when (name) {
-                                            ModuleRepository.BACKUP_ENTRY -> {
-                                                emit(context.getString(R.string.restore_step_restoring_settings), indeterminate = true)
-                                                restoreModuleBackup(zip.readModuleBytes(ModuleRepository.MAX_REGISTRY_BYTES))
-                                            }
                                             SETTINGS_XML_FILENAME -> {
                                                 emit(context.getString(R.string.restore_step_restoring_settings), indeterminate = true)
                                                 restoreSettingsFromXml(context, zip, settingsExcludedKeys)
@@ -777,7 +768,7 @@ class BackupRestoreViewModel
                     val name = parser.name
                     val keyName = parser.getAttributeValue(null, "name")
 
-                    if (keyName != null && keyName !in excludedKeyNames && keyName !in WhatsNewRepository.LOCAL_PREFERENCE_KEYS) {
+                    if (keyName != null && keyName !in excludedKeyNames) {
                         when (name) {
                             "boolean" -> {
                                 val value = parser.getAttributeValue(null, "value")?.toBoolean()

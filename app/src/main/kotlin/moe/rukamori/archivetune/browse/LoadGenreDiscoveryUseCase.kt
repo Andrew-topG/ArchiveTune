@@ -13,8 +13,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import moe.rukamori.archivetune.aicontentfilter.FilterAiContentUseCase
-import moe.rukamori.archivetune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -38,8 +36,6 @@ class LoadGenreDiscoveryUseCase @Inject constructor(
     private val repository: GenreDiscoveryRepository,
     private val database: MusicDatabase,
     @ApplicationContext private val context: Context,
-    private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
-    private val filterAiContent: FilterAiContentUseCase,
 ) {
     suspend operator fun invoke(
         source: GenreSource,
@@ -55,7 +51,6 @@ class LoadGenreDiscoveryUseCase @Inject constructor(
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideo = context.dataStore.get(HideVideoKey, false)
             val blockedArtists = database.getBlockedArtistIds().toSet()
-            val policy = loadAiContentFilterPolicy()
             Result.success(
                 GenrePage(
                     title = page.title,
@@ -65,12 +60,10 @@ class LoadGenreDiscoveryUseCase @Inject constructor(
                             id = "${source.name}:${section.endpoint?.browseId.orEmpty()}:${section.endpoint?.params.orEmpty()}:${section.title ?: index}",
                             title = section.title,
                             items = ImmutableList.copyOf(
-                                filterAiContent(
-                                    section.items.filter { it.id.isNotBlank() && it.title.isNotBlank() }
-                                        .filterExplicit(hideExplicit).filterVideo(hideVideo)
-                                        .filterBlockedArtists(blockedArtists),
-                                    policy,
-                                ).distinctBy { it.genreKey() },
+                                section.items.filter { it.id.isNotBlank() && it.title.isNotBlank() }
+                                    .filterExplicit(hideExplicit).filterVideo(hideVideo)
+                                    .filterBlockedArtists(blockedArtists)
+                                    .distinctBy { it.genreKey() },
                             ),
                             endpoint = section.endpoint,
                             continuation = section.continuation,

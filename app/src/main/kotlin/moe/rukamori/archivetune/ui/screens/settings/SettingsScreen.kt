@@ -14,16 +14,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,38 +49,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.datastore.preferences.core.Preferences
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.AccountChannelHandleKey
-import moe.rukamori.archivetune.constants.AccountEmailKey
-import moe.rukamori.archivetune.constants.AccountNameKey
-import moe.rukamori.archivetune.constants.InnerTubeCookieKey
-import moe.rukamori.archivetune.innertube.utils.hasYouTubeLoginCookie
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.utils.appBarScrollBehavior
 import moe.rukamori.archivetune.ui.utils.backToMain
-import moe.rukamori.archivetune.utils.Updater
-import moe.rukamori.archivetune.utils.dataStore
-import moe.rukamori.archivetune.utils.rememberPreference
-import moe.rukamori.archivetune.viewmodels.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     navController: NavController,
-    latestVersionName: String,
-    viewModel: HomeViewModel,
-    onClearUpdateBadge: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isAndroid12OrLater = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -135,60 +108,18 @@ fun SettingsScreen(
             }
         }
 
-    val accountNamePref by rememberPreference(AccountNameKey, "")
-    val accountEmail by rememberPreference(AccountEmailKey, "")
-    val accountHandle by rememberPreference(AccountChannelHandleKey, "")
-    val accountName by viewModel.accountName.collectAsStateWithLifecycle()
-    val accountImageUrl by viewModel.accountImageUrl.collectAsStateWithLifecycle()
-    val accountBannerUrl by viewModel.accountBannerUrl.collectAsStateWithLifecycle()
-    val loginState by remember(context) {
-        context.dataStore.data
-            .map<Preferences, Boolean?> { hasYouTubeLoginCookie(it[InnerTubeCookieKey]) }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val accountFallbackName = stringResource(R.string.account)
-    val profileSlot =
-        when (loginState) {
-            null -> {
-                SettingsProfileSlot.Loading
-            }
-
-            false -> {
-                SettingsProfileSlot.Hidden
-            }
-
-            true -> {
-                SettingsProfileSlot.Profile(
-                    SettingsProfileState(
-                        accountName = accountName.ifBlank { accountNamePref }.ifBlank { accountFallbackName },
-                        accountEmail = accountEmail,
-                        accountHandle = accountHandle,
-                        accountImageUrl = accountImageUrl,
-                        accountBannerUrl = accountBannerUrl,
-                    ),
-                )
-            }
-        }
-
     val scrollBehavior = appBarScrollBehavior()
     val shouldShowPermissionHint = !isStorageGranted || !isNotificationGranted
-    val hasUpdate =
-        BuildConfig.UPDATER_AVAILABLE &&
-            Updater.isUpdateAvailable(latestVersionName, BuildConfig.VERSION_NAME)
-    var isUpdateDismissed by remember { mutableStateOf(false) }
     val settingsContent =
         buildSettingsContent(
             navController = navController,
             isAndroid12OrLater = isAndroid12OrLater,
-            hasUpdate = hasUpdate,
-            showAccountEntry = loginState == false,
             context = context,
         )
 
     val itemFadeInSpec = motion.defaultEffectsSpec<Float>()
     val itemPlacementSpec = motion.defaultSpatialSpec<IntOffset>()
     val itemFadeOutSpec = motion.fastEffectsSpec<Float>()
-    val slotSizeSpec = motion.defaultSpatialSpec<IntSize>()
     val blockModifier =
         Modifier
             .widthIn(max = SettingsDimensions.HubContentMaxWidth)
@@ -259,67 +190,6 @@ fun SettingsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             var revealOrder = 0
-
-            item(key = "profile_slot", contentType = "settings_profile") {
-                AnimatedContent(
-                    targetState = profileSlot,
-                    contentKey = { it::class },
-                    transitionSpec = {
-                        if (animationsDisabled) {
-                            (EnterTransition.None togetherWith ExitTransition.None)
-                                .using(SizeTransform { _, _ -> snap() })
-                        } else {
-                            (fadeIn(itemFadeInSpec) togetherWith fadeOut(itemFadeOutSpec))
-                                .using(SizeTransform { _, _ -> slotSizeSpec })
-                        }
-                    },
-                    label = "settingsProfileSlot",
-                    modifier = hubItemModifier(),
-                ) { slot ->
-                    when (slot) {
-                        SettingsProfileSlot.Loading -> {
-                            SettingsProfileLoadingRow(
-                                modifier = Modifier.padding(bottom = SettingsDimensions.SectionSpacing),
-                            )
-                        }
-
-                        is SettingsProfileSlot.Profile -> {
-                            SettingsProfileCard(
-                                state = slot.state,
-                                revealState = revealState,
-                                onClick = { navController.navigate("settings/account") },
-                                coverScrollOffset = {
-                                    if (listState.firstVisibleItemIndex == 0) {
-                                        listState.firstVisibleItemScrollOffset.toFloat()
-                                    } else {
-                                        0f
-                                    }
-                                },
-                                modifier = Modifier.padding(bottom = SettingsDimensions.SectionSpacing),
-                            )
-                        }
-
-                        SettingsProfileSlot.Hidden -> {
-                            Spacer(modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-            }
-
-            if (hasUpdate && !isUpdateDismissed) {
-                val order = revealOrder++
-                item(key = "update", contentType = "settings_banner") {
-                    SettingsUpdateBanner(
-                        latestVersion = latestVersionName,
-                        onClick = { navController.navigate("settings/update") },
-                        onDismiss = { isUpdateDismissed = true },
-                        modifier =
-                            hubItemModifier()
-                                .padding(bottom = SettingsDimensions.SectionSpacing)
-                                .settingsReveal(revealState, "update", order),
-                    )
-                }
-            }
 
             if (shouldShowPermissionHint) {
                 val order = revealOrder++

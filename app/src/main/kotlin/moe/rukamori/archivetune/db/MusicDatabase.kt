@@ -35,8 +35,6 @@ import moe.rukamori.archivetune.db.entities.AlbumEntity
 import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.Event
 import moe.rukamori.archivetune.db.entities.FormatEntity
-import moe.rukamori.archivetune.db.entities.LibraryTopMixEntity
-import moe.rukamori.archivetune.db.entities.LibraryTopMixSongMap
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.db.entities.LyricsSyncOffsetEntity
 import moe.rukamori.archivetune.db.entities.LocalMusicAlias
@@ -66,7 +64,7 @@ import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
 private const val TAG = "MusicDatabase"
-private const val CURRENT_VERSION = 41
+private const val CURRENT_VERSION = 42
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
@@ -141,8 +139,6 @@ class MusicDatabase(
         PlayCountEntity::class,
         TagEntity::class,
         PlaylistTagMap::class,
-        LibraryTopMixEntity::class,
-        LibraryTopMixSongMap::class,
         LyricsSyncOffsetEntity::class,
     ],
     views = [
@@ -347,6 +343,10 @@ private class UniversalMigration(
         try {
             val expected = expectedDb.openHelper.writableDatabase
             SchemaTools.reconcileDatabase(db = db, expectedDb = expected)
+            db.execSQL("PRAGMA foreign_keys=OFF")
+            db.execSQL("DROP TABLE IF EXISTS `library_top_mix_song_map`")
+            db.execSQL("DROP TABLE IF EXISTS `library_top_mix`")
+            db.execSQL("PRAGMA foreign_keys=ON")
             Log.i(TAG, "Migration completed successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Migration failed", e)

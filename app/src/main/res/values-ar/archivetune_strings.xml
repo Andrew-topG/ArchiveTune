@@ -514,8 +514,6 @@
     <string name="backup_category_library_desc">قوائم التشغيل، الأغاني، السجل والفنانون</string>
     <string name="backup_category_settings">إعدادات التطبيق</string>
     <string name="backup_category_settings_desc">المظهر، التشغيل والتفضيلات</string>
-    <string name="backup_category_account">تفاصيل الحساب</string>
-    <string name="backup_category_account_desc">بيانات اعتماد YouTube، Spotify، Last.fm، Libre.fm، Discord والبروكسي</string>
     <string name="internal_service">خدمة داخلية</string>
     <string name="external_service">خدمة خارجية</string>
     <string name="restore_invalid_file">الملف المحدد ليس أرشيف نسخ احتياطي صالح.</string>

@@ -7,7 +7,6 @@
 
 package moe.rukamori.archivetune.ui.screens
 
-import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,8 +24,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import moe.rukamori.archivetune.BuildConfig
-import moe.rukamori.archivetune.updates.AppUpdateRelease
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionDetailsRoute
 import moe.rukamori.archivetune.ui.screens.BrowseScreen
@@ -53,25 +50,16 @@ import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoute
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoutePrefix
 import moe.rukamori.archivetune.ui.screens.search.SearchScreen
 import moe.rukamori.archivetune.ui.screens.settings.AboutScreen
-import moe.rukamori.archivetune.ui.screens.settings.AccountSettings
-import moe.rukamori.archivetune.ui.screens.settings.AiIntegrationSettings
 import moe.rukamori.archivetune.ui.screens.settings.AodCustomizedScreen
-import moe.rukamori.archivetune.ui.screens.settings.AndroidAutoSettings
-import moe.rukamori.archivetune.ui.screens.settings.AppUpdateRoute
-import moe.rukamori.archivetune.ui.screens.settings.AppUpdateScreen
 import moe.rukamori.archivetune.ui.screens.settings.CanvasSettings
 import moe.rukamori.archivetune.ui.screens.settings.AppearanceSettings
 import moe.rukamori.archivetune.ui.screens.settings.BackupAndRestore
-import moe.rukamori.archivetune.ui.screens.settings.ChangelogScreen
 import moe.rukamori.archivetune.ui.screens.settings.ContentSettings
 import moe.rukamori.archivetune.ui.screens.settings.CustomizeBackground
 import moe.rukamori.archivetune.ui.screens.settings.DebugSettings
-import moe.rukamori.archivetune.ui.screens.settings.DiscordSettings
 import moe.rukamori.archivetune.ui.screens.settings.HiddenPlaylistsScreen
 import moe.rukamori.archivetune.ui.screens.settings.IconScreen
-import moe.rukamori.archivetune.ui.screens.settings.IntegrationScreen
 import moe.rukamori.archivetune.ui.screens.settings.InternetSettings
-import moe.rukamori.archivetune.ui.screens.settings.LastFMSettings
 import moe.rukamori.archivetune.ui.screens.settings.LocalSongSettings
 import moe.rukamori.archivetune.ui.screens.settings.LocalSongSettingsRoute
 import moe.rukamori.archivetune.ui.screens.settings.LogcatScreen
@@ -85,17 +73,12 @@ import moe.rukamori.archivetune.ui.screens.settings.PrivacySettings
 import moe.rukamori.archivetune.ui.screens.settings.SettingsScreen
 import moe.rukamori.archivetune.ui.screens.settings.StorageSettings
 import moe.rukamori.archivetune.ui.screens.settings.ThemeCreatorScreen
-import moe.rukamori.archivetune.ui.screens.settings.UpdateScreen
-import moe.rukamori.archivetune.viewmodels.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.navigationBuilder(
     navController: NavHostController,
     scrollBehavior: TopAppBarScrollBehavior,
-    homeViewModel: HomeViewModel,
-    latestVersionName: () -> String?,
     disableAnimations: Boolean = false,
-    onUpdateReleaseChecked: (AppUpdateRelease?) -> Unit = {},
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
     libraryScrollBehavior: TopAppBarScrollBehavior,
@@ -103,7 +86,7 @@ fun NavGraphBuilder.navigationBuilder(
     composable(Screens.Home.route) {
         HomeScreen(
             navController = navController,
-            viewModel = homeViewModel,
+            viewModel = hiltViewModel(),
             headerScrollConnection = homeScrollConnection,
         )
     }
@@ -136,18 +119,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable("stats") {
         StatsScreen(navController)
     }
-    composable("news") {
-        NewsScreen(navController)
-    }
-    composable(
-        route = "view_news/{newsId}",
-        arguments =
-            listOf(
-                navArgument("newsId") { type = NavType.StringType },
-            ),
-    ) {
-        ViewNewsScreen(navController)
-    }
     composable(
         route = "year_in_music?year={year}",
         arguments =
@@ -172,12 +143,6 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable(Screens.MoodAndGenres.route) {
         MoodAndGenresScreen(navController)
-    }
-    composable("account") {
-        AccountScreen(navController, scrollBehavior)
-    }
-    composable("new_release") {
-        NewReleaseScreen(navController, scrollBehavior)
     }
     composable("charts_screen") {
         ChartsScreen(navController)
@@ -335,6 +300,9 @@ fun NavGraphBuilder.navigationBuilder(
     ) {
         LocalPlaylistScreen(navController, scrollBehavior)
     }
+    composable("spotify_login") {
+        SpotifyLoginScreen(navController)
+    }
     composable(
         route = "spotify_playlist/{playlistId}",
         arguments =
@@ -409,18 +377,7 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
     composable("settings") {
-        SettingsScreen(
-            navController = navController,
-            latestVersionName = latestVersionName() ?: BuildConfig.VERSION_NAME,
-            viewModel = homeViewModel,
-        )
-    }
-    composable("settings/account") {
-        AccountSettings(
-            navController = navController,
-            latestVersionName = latestVersionName() ?: BuildConfig.VERSION_NAME,
-            viewModel = homeViewModel,
-        )
+        SettingsScreen(navController = navController)
     }
     composable("settings/hidden_playlists") {
         HiddenPlaylistsScreen(navController)
@@ -458,14 +415,8 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/media_notification") {
         MediaNotificationSettings(navController)
     }
-    composable("settings/modules") {
-        moe.rukamori.archivetune.ui.screens.settings.ModulesSettings(navController)
-    }
     composable("settings/canvas") {
         CanvasSettings(navController)
-    }
-    composable("settings/android_auto") {
-        AndroidAutoSettings(navController)
     }
     composable("settings/storage") {
         StorageSettings(navController)
@@ -476,24 +427,8 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/backup_restore") {
         BackupAndRestore(navController)
     }
-    composable("settings/discord") {
-        DiscordSettings(navController)
-    }
-    composable("settings/integration") {
-        IntegrationScreen(navController)
-    }
-    composable("settings/ai_integration") {
-        AiIntegrationSettings(navController)
-    }
     composable("settings/music_together") {
         MusicTogetherScreen(navController)
-    }
-    composable("settings/lastfm") {
-        LastFMSettings(navController)
-    }
-    composable("settings/discord/experimental") {
-        moe.rukamori.archivetune.ui.screens.settings
-            .DiscordExperimental(navController)
     }
     composable("settings/misc") {
         DebugSettings(navController)
@@ -501,45 +436,10 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/logcat") {
         LogcatScreen(navController)
     }
-    if (BuildConfig.UPDATER_AVAILABLE) {
-        composable(
-            route = "$AppUpdateRoute?forceRefresh={forceRefresh}",
-            arguments = listOf(
-                navArgument("forceRefresh") {
-                    type = NavType.BoolType
-                    defaultValue = false
-                },
-            ),
-        ) {
-            AppUpdateScreen(navController, onReleaseChecked = onUpdateReleaseChecked)
-        }
-        composable("settings/update") {
-            UpdateScreen(navController, latestVersion = latestVersionName())
-        }
-    }
-    composable("settings/changelog") {
-        ChangelogScreen(navController)
-    }
     composable("settings/about") {
         AboutScreen(navController)
     }
     composable("customize_background") {
         CustomizeBackground(navController)
-    }
-    composable(
-        route = "$LOGIN_ROUTE?$LOGIN_URL_ARGUMENT={$LOGIN_URL_ARGUMENT}",
-        arguments =
-            listOf(
-                navArgument(LOGIN_URL_ARGUMENT) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        LoginScreen(
-            navController,
-            startUrl = backStackEntry.arguments?.getString(LOGIN_URL_ARGUMENT)?.let(Uri::decode),
-        )
     }
 }

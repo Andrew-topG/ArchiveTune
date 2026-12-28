@@ -46,8 +46,6 @@ class BuildOnboardingUiStateUseCase
                 versionName = BuildConfig.VERSION_NAME,
                 pages = pages,
                 permissions = ImmutableList.copyOf(data.permissions.map { it.toUiModel() }),
-                loginBenefits = loginBenefits,
-                communityActions = communityActions,
             )
 
         private fun variantLabelResId(): Int =
@@ -101,10 +99,6 @@ class BuildOnboardingUiStateUseCase
                     R.string.onboarding_permission_audio_settings_title
                 }
 
-                OnboardingPermissionId.APP_INSTALLATION -> {
-                    R.string.onboarding_permission_app_installation_title
-                }
-
                 OnboardingPermissionId.BLUETOOTH_SCAN -> {
                     R.string.onboarding_permission_bluetooth_scan_title
                 }
@@ -144,10 +138,6 @@ class BuildOnboardingUiStateUseCase
                     R.string.onboarding_permission_audio_settings_desc
                 }
 
-                OnboardingPermissionId.APP_INSTALLATION -> {
-                    R.string.onboarding_permission_app_installation_desc
-                }
-
                 OnboardingPermissionId.BLUETOOTH_SCAN -> {
                     R.string.onboarding_permission_bluetooth_scan_desc
                 }
@@ -163,7 +153,6 @@ class BuildOnboardingUiStateUseCase
                 OnboardingPermissionId.NETWORK -> R.drawable.wifi_proxy
                 OnboardingPermissionId.PLAYBACK_SERVICE -> R.drawable.library_music
                 OnboardingPermissionId.AUDIO_SETTINGS -> R.drawable.settings
-                OnboardingPermissionId.APP_INSTALLATION -> R.drawable.download
                 OnboardingPermissionId.BLUETOOTH_SCAN -> R.drawable.bluetooth
             }
 
@@ -181,70 +170,6 @@ class BuildOnboardingUiStateUseCase
                         id = OnboardingPageId.PERMISSIONS,
                         titleResId = R.string.onboarding_permissions_title,
                         subtitleResId = R.string.onboarding_permissions_subtitle,
-                    ),
-                    OnboardingPageUiModel(
-                        id = OnboardingPageId.LOGIN,
-                        titleResId = R.string.onboarding_login_title,
-                        subtitleResId = R.string.onboarding_login_subtitle,
-                    ),
-                    OnboardingPageUiModel(
-                        id = OnboardingPageId.COMMUNITY,
-                        titleResId = R.string.onboarding_community_title,
-                        subtitleResId = R.string.onboarding_community_subtitle,
-                    ),
-                )
-
-            val loginBenefits =
-                ImmutableList.of(
-                    OnboardingLoginBenefitUiModel(
-                        id = "library",
-                        titleResId = R.string.onboarding_login_library_title,
-                        descriptionResId = R.string.onboarding_login_library_desc,
-                        iconResId = R.drawable.library_music,
-                    ),
-                    OnboardingLoginBenefitUiModel(
-                        id = "history",
-                        titleResId = R.string.onboarding_login_history_title,
-                        descriptionResId = R.string.onboarding_login_history_desc,
-                        iconResId = R.drawable.history,
-                    ),
-                    OnboardingLoginBenefitUiModel(
-                        id = "playback",
-                        titleResId = R.string.onboarding_login_playback_title,
-                        descriptionResId = R.string.onboarding_login_playback_desc,
-                        iconResId = R.drawable.bolt,
-                    ),
-                )
-
-            val communityActions =
-                ImmutableList.of(
-                    OnboardingCommunityActionUiModel(
-                        id = "github",
-                        titleResId = R.string.support_development_star,
-                        descriptionResId = R.string.onboarding_community_github_desc,
-                        iconResId = R.drawable.github,
-                        url = "https://github.com/rukamori/ArchiveTune",
-                    ),
-                    OnboardingCommunityActionUiModel(
-                        id = "discord",
-                        titleResId = R.string.onboarding_community_discord_title,
-                        descriptionResId = R.string.onboarding_community_discord_desc,
-                        iconResId = R.drawable.discord,
-                        url = "https://discord.gg/archivetune",
-                    ),
-                    OnboardingCommunityActionUiModel(
-                        id = "telegram",
-                        titleResId = R.string.onboarding_community_telegram_title,
-                        descriptionResId = R.string.onboarding_community_telegram_desc,
-                        iconResId = R.drawable.telegram,
-                        url = "https://t.me/ArchiveTuneGC",
-                    ),
-                    OnboardingCommunityActionUiModel(
-                        id = "donate",
-                        titleResId = R.string.onboarding_support_development,
-                        descriptionResId = R.string.onboarding_community_donate_desc,
-                        iconResId = R.drawable.coffee,
-                        url = "https://miuka.moe/donate",
                     ),
                 )
         }

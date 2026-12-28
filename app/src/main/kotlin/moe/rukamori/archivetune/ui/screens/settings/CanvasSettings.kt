@@ -158,8 +158,6 @@ private enum class CanvasProvider(
     BETTER_LYRICS(CanvasSource.BETTER_LYRICS, R.string.canvas_better_lyrics, R.drawable.lyrics),
     APPLE_MUSIC(CanvasSource.APPLE_MUSIC, R.string.canvas_apple_music, R.drawable.music_note),
     TIDAL(CanvasSource.TIDAL, R.string.canvas_tidal, R.drawable.slow_motion_video),
-    SPOTIFY(CanvasSource.SPOTIFY, R.string.canvas_spotify, R.drawable.spotify),
-    MODULES(CanvasSource.MODULES, R.string.modules_title, R.drawable.extension),
 }
 
 @Composable
@@ -862,29 +860,6 @@ private fun CanvasSourcePicker(
             }
         }
 
-        AnimatedVisibility(
-            visible = selected == CanvasSource.SPOTIFY,
-            enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
-            exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 4.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.info),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.canvas_spotify_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
 }
 
@@ -1525,8 +1500,6 @@ private fun CanvasHealthStatus.of(provider: CanvasProvider): CanvasHealth =
         CanvasProvider.BETTER_LYRICS -> betterLyrics
         CanvasProvider.APPLE_MUSIC -> appleMusic
         CanvasProvider.TIDAL -> tidal
-        CanvasProvider.SPOTIFY -> spotify
-        CanvasProvider.MODULES -> modules
     }
 
 private fun CanvasHealthStatus.overall(enabled: Boolean): CanvasHealth {
@@ -1550,8 +1523,6 @@ private fun CanvasProvider.restingShape(): RoundedPolygon =
         CanvasProvider.BETTER_LYRICS -> MaterialShapes.Cookie6Sided
         CanvasProvider.APPLE_MUSIC -> MaterialShapes.Clover4Leaf
         CanvasProvider.TIDAL -> MaterialShapes.PixelCircle
-        CanvasProvider.SPOTIFY -> MaterialShapes.Cookie9Sided
-        CanvasProvider.MODULES -> MaterialShapes.SoftBurst
     }
 
 @Composable
@@ -1582,7 +1553,7 @@ private fun CanvasHealth.labelResource(): Int = when (this) {
     CanvasHealth.CHECKING -> R.string.canvas_health_checking
     CanvasHealth.AVAILABLE -> R.string.canvas_health_available
     CanvasHealth.UNAVAILABLE -> R.string.canvas_health_unavailable
-    CanvasHealth.NOT_CONNECTED -> R.string.spotify_not_connected
+    CanvasHealth.NOT_CONNECTED -> R.string.canvas_health_unavailable
     CanvasHealth.NOT_SELECTED -> R.string.canvas_health_not_selected
     CanvasHealth.DISABLED -> R.string.canvas_health_disabled
     CanvasHealth.OFFLINE -> R.string.canvas_health_offline

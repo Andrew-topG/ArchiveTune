@@ -779,8 +779,6 @@
     <string name="backup_category_library_desc">プレイリスト、曲、履歴 &amp; アーティスト</string>
     <string name="backup_category_settings">アプリの設定</string>
     <string name="backup_category_settings_desc">外観、再生 &amp; の設定</string>
-    <string name="backup_category_account">アカウントの詳細</string>
-    <string name="backup_category_account_desc">YouTube、Spotify、Last.fm、Libre.fm、Discord &amp; プロキシ認証情報</string>
     <string name="backup_category_downloads">オフライン曲を再ダウンロードする</string>
     <string name="backup_category_downloads_desc">復元時に再度ダウンロードされます</string>
     <string name="internal_service">内部サービス</string>
@@ -916,10 +914,7 @@
     <string name="canvas_better_lyrics">Better歌詞</string>
     <string name="canvas_apple_music">Apple Music</string>
     <string name="canvas_tidal">潮汐</string>
-    <string name="canvas_spotify">スポティファイ</string>
-    <string name="canvas_spotify_desc">接続されている Spotify アカウントを使用します</string>
     <string name="canvas_source_all">すべて</string>
-    <string name="canvas_source_all_desc">モジュール、BetterLyrics、Apple Music、TIDAL、次に Spotify を試してください</string>
     <string name="canvas_wifi_only">Wi-Fiのみを使用する</string>
     <string name="canvas_wifi_only_desc">モバイルデータを許可するにはオフにします。ダウンロードしたキャンバスはオフラインでも利用できます。</string>
     <string name="canvas_provider_health">プロバイダーの健康状態</string>

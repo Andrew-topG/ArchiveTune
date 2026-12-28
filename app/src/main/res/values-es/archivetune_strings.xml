@@ -294,8 +294,6 @@
     <string name="backup_category_library_desc">Listas de reproducción, canciones, historia y artistas</string>
     <string name="backup_category_settings">Configuración de la aplicación</string>
     <string name="backup_category_settings_desc">Apariencia, reproducción y preferencias</string>
-    <string name="backup_category_account">Detalles de la cuenta</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Libre.fm, Discord y credenciales de proxy</string>
     <string name="news">Noticias de los desarrolladores</string>
     <string name="news_loading">Cargando noticias…</string>
     <string name="news_empty_title">Aquí aún no hay nada</string>

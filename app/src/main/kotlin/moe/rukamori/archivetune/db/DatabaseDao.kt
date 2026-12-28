@@ -37,8 +37,6 @@ import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.Event
 import moe.rukamori.archivetune.db.entities.EventWithSong
 import moe.rukamori.archivetune.db.entities.FormatEntity
-import moe.rukamori.archivetune.db.entities.LibraryTopMixEntity
-import moe.rukamori.archivetune.db.entities.LibraryTopMixSongMap
 import moe.rukamori.archivetune.db.entities.LikedSongDate
 import moe.rukamori.archivetune.db.entities.ListeningBySlot
 import moe.rukamori.archivetune.db.entities.ListeningTotals
@@ -1534,21 +1532,6 @@ interface DatabaseDao {
     )
     fun recentSongs(limit: Int = 100): Flow<List<Song>>
 
-    @Query("SELECT * FROM library_top_mix ORDER BY position LIMIT :limit")
-    fun libraryTopMixes(limit: Int): Flow<List<LibraryTopMixEntity>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        INNER JOIN library_top_mix_song_map ON library_top_mix_song_map.songId = song.id
-        WHERE library_top_mix_song_map.mixId = :mixId
-        ORDER BY library_top_mix_song_map.position
-        """,
-    )
-    fun libraryTopMixSongs(mixId: String): List<Song>
-
     @Query(
         """
         SELECT CAST(strftime('%H', datetime(timestamp / 1000, 'unixepoch', 'localtime')) AS INTEGER) AS slot,
@@ -1869,12 +1852,6 @@ interface DatabaseDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(playCountEntity: PlayCountEntity): Long
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(libraryTopMix: LibraryTopMixEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(libraryTopMixSongMap: LibraryTopMixSongMap)
 
     @Transaction
     fun insert(
@@ -2395,9 +2372,6 @@ interface DatabaseDao {
 
     @Delete
     fun delete(event: Event)
-
-    @Query("DELETE FROM library_top_mix")
-    fun deleteLibraryTopMixes()
 
     @Transaction
     @Query("SELECT * FROM playlist_song_map WHERE songId = :songId")
