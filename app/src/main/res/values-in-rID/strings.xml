@@ -897,7 +897,6 @@
     <string name="permission_status_allowed">Diizinkan</string>
     <string name="next">Berikutnya</string>
     <string name="allow">Izinkan</string>
-    <string name="onboarding_welcome_title">Selamat datang di ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">Atur pemutaran, musik lokal, dan perbarui izin sebelum Anda mulai mendengarkan.</string>
     <string name="onboarding_permissions_title">Tinjau izin</string>
     <string name="onboarding_permissions_subtitle">Izinkan hanya apa yang Anda inginkan sekarang. Anda dapat melanjutkan dan memberikan izin nanti.</string>

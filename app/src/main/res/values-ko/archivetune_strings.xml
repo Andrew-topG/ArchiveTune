@@ -332,8 +332,6 @@
     <string name="backup_category_library_desc">재생목록, 노래, 감상 기록 및 아티스트</string>
     <string name="backup_category_settings">앱 설정</string>
     <string name="backup_category_settings_desc">테마, 재생 옵션 및 기본 설정</string>
-    <string name="backup_category_account">계정 정보</string>
-    <string name="backup_category_account_desc">YouTube, Spotify, Last.fm, Discord 및 프록시 자격 증명</string>
     <string name="login_success">로그인에 성공했습니다.</string>
     <string name="ai_integration">AI 연동</string>
     <string name="ai_integration_desc">AI 가사 번역 및 사용자 지정을 구성합니다.</string>

@@ -873,7 +873,6 @@
     <string name="copy_log_entry">Copiar entrada de registro</string>
     <string name="export_logs_failed">No se pueden exportar los registros</string>
     <string name="enable_update_notification_channel_desc">Recibe notificaciones cuando haya una nueva versión disponible en el canal seleccionado</string>
-    <string name="onboarding_welcome_title">¡Bienvenido a ArchiveTune!</string>
     <string name="onboarding_welcome_subtitle">Configura la reproducción, la música local y los permisos de actualización antes de empezar a escuchar.</string>
     <string name="onboarding_permissions_title">Revisar permisos</string>
     <string name="onboarding_permissions_subtitle">Concede solo lo que quieras ahora. Puedes seguir adelante y conceder los permisos más adelante.</string>

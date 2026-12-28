@@ -468,8 +468,6 @@
     <string name="backup_category_library_desc">Playlists, músicas, histórico e artistas</string>
     <string name="backup_category_settings">Configurações do app</string>
     <string name="backup_category_settings_desc">Aparência, reprodução e preferências</string>
-    <string name="backup_category_account">Detalhes da conta</string>
-    <string name="backup_category_account_desc">Credenciais do YouTube, Spotify, Last.fm, Libre.fm, Discord e proxy</string>
     <string name="internal_service">Serviço interno</string>
     <string name="external_service">Serviço externo</string>
     <string name="restore_invalid_file">O arquivo selecionado não é um arquivo de backup válido.</string>

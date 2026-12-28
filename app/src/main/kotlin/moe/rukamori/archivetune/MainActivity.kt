@@ -73,8 +73,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -89,8 +87,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
@@ -99,13 +95,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -141,8 +134,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -210,6 +201,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.aod.ACTION_AOD_MODE
+import moe.rukamori.archivetune.backup.BackupOperationCoordinator
 import moe.rukamori.archivetune.constants.AodAutoStartScreenOffKey
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.AppFontPreference
@@ -223,7 +215,6 @@ import moe.rukamori.archivetune.constants.DisableScreenshotKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.FontPreferenceKey
-import moe.rukamori.archivetune.constants.HasPressedStarKey
 import moe.rukamori.archivetune.constants.AodModeEnabledKey
 import moe.rukamori.archivetune.constants.LaunchCountKey
 import moe.rukamori.archivetune.constants.MiniPlayerBottomSpacing
@@ -243,7 +234,6 @@ import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
 import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PureBlackKey
-import moe.rukamori.archivetune.constants.RemindAfterKey
 import moe.rukamori.archivetune.constants.SYSTEM_DEFAULT
 import moe.rukamori.archivetune.constants.SearchSource
 import moe.rukamori.archivetune.constants.SearchSourceKey
@@ -290,28 +280,18 @@ import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.LocalBottomSheetPageState
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.NetworkStatusBanner
-import moe.rukamori.archivetune.ui.component.StarDialog
 import moe.rukamori.archivetune.ui.component.TopAppBarOverflowMenu
 import moe.rukamori.archivetune.ui.component.TopSearch
 import moe.rukamori.archivetune.ui.component.TvNavigationRail
-import moe.rukamori.archivetune.ui.component.WhatsNewDialog
 import moe.rukamori.archivetune.ui.component.rememberBottomSheetState
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerTheme
 import moe.rukamori.archivetune.ui.menu.YouTubeSongMenu
 import moe.rukamori.archivetune.ui.player.BottomSheetPlayer
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import moe.rukamori.archivetune.ui.screens.library.LibraryHeaderContentPadding
-import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
-import moe.rukamori.archivetune.ui.screens.LOGIN_URL_ARGUMENT
-import moe.rukamori.archivetune.ui.screens.LoginScreen
 import moe.rukamori.archivetune.ui.screens.Screens
-import moe.rukamori.archivetune.ui.screens.buildLoginRoute
 import moe.rukamori.archivetune.ui.screens.navigationBuilder
 import moe.rukamori.archivetune.ui.screens.onboarding.OnboardingRoute
-import moe.rukamori.archivetune.ui.screens.settings.AppUpdateRoute
-import moe.rukamori.archivetune.ui.screens.settings.AppUpdateScreen
-import moe.rukamori.archivetune.viewmodels.AppUpdateState
-import moe.rukamori.archivetune.viewmodels.AppUpdateViewModel
 import moe.rukamori.archivetune.ui.screens.search.LocalSearchScreen
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultArgument
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoutePrefix
@@ -336,9 +316,7 @@ import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.ui.utils.resetHeightOffset
 import moe.rukamori.archivetune.settings.AppLanguageSettingsUseCases
 import moe.rukamori.archivetune.settings.AppLocaleApplier
-import moe.rukamori.archivetune.updates.ObserveUpdateSettingsUseCase
 import moe.rukamori.archivetune.utils.SyncUtils
-import moe.rukamori.archivetune.utils.Updater
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
 import moe.rukamori.archivetune.utils.isLowRamDevice
@@ -351,10 +329,7 @@ import moe.rukamori.archivetune.viewmodels.GatekeeperViewModel
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
 import moe.rukamori.archivetune.viewmodels.MainMenuViewModel
 import moe.rukamori.archivetune.viewmodels.NetworkBannerViewModel
-import moe.rukamori.archivetune.viewmodels.NewsViewModel
 import moe.rukamori.archivetune.viewmodels.OnlineSearchViewModel
-import moe.rukamori.archivetune.viewmodels.WhatsNewState
-import moe.rukamori.archivetune.viewmodels.WhatsNewViewModel
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -374,7 +349,7 @@ class MainActivity : ComponentActivity() {
     lateinit var syncUtils: SyncUtils
 
     @Inject
-    lateinit var observeUpdateSettings: ObserveUpdateSettingsUseCase
+    lateinit var backupOperationCoordinator: BackupOperationCoordinator
 
     @Inject
     lateinit var appLanguageSettings: AppLanguageSettingsUseCases
@@ -669,27 +644,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (!appLocaleInitialized) return@setContent
 
-            val whatsNewViewModel: WhatsNewViewModel = hiltViewModel()
-            val whatsNewState by whatsNewViewModel.state.collectAsStateWithLifecycle()
-            val backupInProgress by whatsNewViewModel.backupInProgress.collectAsStateWithLifecycle()
-            val startupLifecycleOwner = LocalLifecycleOwner.current
-            val uriHandler = LocalUriHandler.current
-            LaunchedEffect(whatsNewViewModel, startupLifecycleOwner, uriHandler) {
-                startupLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    whatsNewViewModel.releasePages.collect { url ->
-                        try {
-                            uriHandler.openUri(url)
-                        } catch (_: IllegalArgumentException) {
-                            Toast.makeText(this@MainActivity, R.string.whats_new_open_failed, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            }
-            LaunchedEffect(whatsNewState) {
-                if (whatsNewState is WhatsNewState.StartupError) {
-                    Toast.makeText(this@MainActivity, R.string.whats_new_startup_failed, Toast.LENGTH_LONG).show()
-                }
-            }
+            val backupInProgress by backupOperationCoordinator.isRunning.collectAsStateWithLifecycle()
 
             val gatekeeperViewModel: GatekeeperViewModel = hiltViewModel()
             LaunchedEffect(Unit) {
@@ -698,19 +653,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val automaticUpdatePromptDue = rememberSaveable {
-                System.currentTimeMillis() - Updater.lastCheckTime > 1.days.inWholeMilliseconds
-            }
-            val startupUpdateViewModel = if (BuildConfig.UPDATER_AVAILABLE) hiltViewModel<AppUpdateViewModel>() else null
-            val startupUpdateState = startupUpdateViewModel?.state?.collectAsStateWithLifecycle()?.value
-            val requiredUpdate = startupUpdateViewModel?.updateRequired?.collectAsStateWithLifecycle()?.value == true ||
-                (startupUpdateState as? AppUpdateState.Success)?.release?.isMandatory == true
-            val latestVersionName = (startupUpdateState as? AppUpdateState.Success)?.release?.version
-            val updateSettingsFlow = remember(observeUpdateSettings) { observeUpdateSettings() }
-            val updateSettings by
-                updateSettingsFlow.collectAsStateWithLifecycle(
-                    initialValue = null,
-                )
 
             LaunchedEffect(Unit) {
                 while (playerConnection == null) {
@@ -756,14 +698,6 @@ class MainActivity : ComponentActivity() {
 
             }
 
-            LaunchedEffect(
-                updateSettings?.automaticChecksEnabled,
-                updateSettings?.notificationsEnabled,
-            ) {
-                if (updateSettings == null) return@LaunchedEffect
-                moe.rukamori.archivetune.utils.UpdateNotificationManager
-                    .checkForUpdates(this@MainActivity)
-            }
 
             val bottomSheetPageState =
                 remember {
@@ -775,11 +709,6 @@ class MainActivity : ComponentActivity() {
                     moe.rukamori.archivetune.ui.component
                         .MenuState()
                 }
-            var presentedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
-            val pendingUpdateVersion = latestVersionName?.takeIf {
-                BuildConfig.UPDATER_AVAILABLE && automaticUpdatePromptDue && updateSettings?.automaticChecksEnabled == true &&
-                    it != presentedUpdateVersion && Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)
-            }
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
             val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
@@ -901,7 +830,6 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val onboardingViewModel: OnboardingViewModel = hiltViewModel()
                 val onboardingState by onboardingViewModel.screenState.collectAsStateWithLifecycle()
-                var showOnboardingLogin by rememberSaveable { mutableStateOf(false) }
                 val onboardingContentState = rememberSaveableStateHolder()
                 val shouldShowOnboarding =
                     when (val state = onboardingState) {
@@ -913,44 +841,11 @@ class MainActivity : ComponentActivity() {
 
                 if (shouldShowOnboarding) {
                     CompositionLocalProvider(LocalAnimationsDisabled provides disableAnimations) {
-                        if (showOnboardingLogin) {
-                            CompositionLocalProvider(
-                                LocalPlayerAwareWindowInsets provides WindowInsets.systemBars,
-                            ) {
-                                LoginScreen(
-                                    navController = navController,
-                                    onLoginComplete = {
-                                        onboardingViewModel.onLoginCompleted()
-                                        showOnboardingLogin = false
-                                    },
-                                    onNavigateBack = {
-                                        onboardingViewModel.onLoginDismissed()
-                                        showOnboardingLogin = false
-                                    },
-                                )
-                            }
-                        } else {
-                            onboardingContentState.SaveableStateProvider("setup") {
-                                OnboardingRoute(
-                                    viewModel = onboardingViewModel,
-                                    onLoginRequested = { showOnboardingLogin = true },
-                                )
-                            }
+                        onboardingContentState.SaveableStateProvider("setup") {
+                            OnboardingRoute(
+                                viewModel = onboardingViewModel,
+                            )
                         }
-                    }
-                    return@ArchiveTuneTheme
-                }
-
-                if (requiredUpdate && startupUpdateViewModel != null) {
-                    CompositionLocalProvider(
-                        LocalPlayerAwareWindowInsets provides WindowInsets.systemBars,
-                        LocalAnimationsDisabled provides disableAnimations,
-                    ) {
-                        AppUpdateScreen(
-                            navController = navController,
-                            viewModel = startupUpdateViewModel,
-                            onReleaseChecked = { presentedUpdateVersion = it?.version },
-                        )
                     }
                     return@ArchiveTuneTheme
                 }
@@ -984,11 +879,8 @@ class MainActivity : ComponentActivity() {
                     val coroutineScope = rememberCoroutineScope()
                     val homeViewModel: HomeViewModel = hiltViewModel()
                     val networkBannerViewModel: NetworkBannerViewModel = hiltViewModel()
-                    val newsViewModel: NewsViewModel = hiltViewModel()
                     val mainMenuViewModel: MainMenuViewModel = hiltViewModel()
                     val topAppBarOverflowExpanded by mainMenuViewModel.expanded.collectAsStateWithLifecycle()
-                    val menuProfileState by mainMenuViewModel.profileState.collectAsStateWithLifecycle()
-                    val menuAccountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
                     val menuHazeState = rememberHazeState()
                     val floatingBarsHazeState = rememberHazeState()
                     val navigationBarBackgroundStyle by rememberEnumPreference(
@@ -1010,30 +902,12 @@ class MainActivity : ComponentActivity() {
                     val allLocalItems by homeViewModel.allLocalItems.collectAsState()
                     val allYtItems by homeViewModel.allYtItems.collectAsState()
                     val networkBannerState by networkBannerViewModel.bannerState.collectAsStateWithLifecycle()
-                    val latestUnreadNewsTimestamp by newsViewModel.latestUnreadNewsTimestamp.collectAsStateWithLifecycle()
-                    val hasUnreadNews = latestUnreadNewsTimestamp != null
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val visibleBackStackEntries by navController.visibleEntries.collectAsStateWithLifecycle()
                     val (previousTab) = rememberSaveable { mutableStateOf("home") }
                     val currentRoute = navBackStackEntry?.destination?.route
-                    val hasVisibleLoginWebView =
-                        remember(currentRoute, visibleBackStackEntries) {
-                            currentRoute?.substringBefore('?') == LOGIN_ROUTE ||
-                                visibleBackStackEntries.any { entry ->
-                                    entry.destination.route?.substringBefore('?') == LOGIN_ROUTE
-                                }
-                        }
-                    val menuHazeSourceModifier =
-                        remember(menuHazeState, hasVisibleLoginWebView) {
-                            if (hasVisibleLoginWebView) Modifier else Modifier.hazeSource(menuHazeState)
-                        }
-                    val floatingBarsHazeSourceModifier =
-                        remember(floatingBarsHazeState, hasVisibleLoginWebView) {
-                            if (hasVisibleLoginWebView) Modifier else Modifier.hazeSource(floatingBarsHazeState)
-                        }
-                    val isAppUpdateScreen = currentRoute?.substringBefore('?') == AppUpdateRoute
-                    val currentNavigationLifecycle = navBackStackEntry?.lifecycle?.currentStateFlow
-                        ?.collectAsStateWithLifecycle()?.value
+                    val menuHazeSourceModifier = Modifier.hazeSource(menuHazeState)
+                    val floatingBarsHazeSourceModifier = Modifier.hazeSource(floatingBarsHazeState)
                     val isYearInMusicScreen = currentRoute?.startsWith("year_in_music") == true
                     val isYearInMusicStory = if (isYearInMusicScreen) {
                         navBackStackEntry?.savedStateHandle?.getStateFlow("recap_immersive", false)
@@ -1240,10 +1114,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    LaunchedEffect(useDarkTheme, playerBottomSheetState.isExpanded, playerBackground, aodModeEnabled, isAppUpdateScreen) {
+                    LaunchedEffect(useDarkTheme, playerBottomSheetState.isExpanded, playerBackground, aodModeEnabled) {
                         if (aodModeEnabled) return@LaunchedEffect
                         val isDarkStatusBar =
-                            if (!isAppUpdateScreen && playerBottomSheetState.isExpanded &&
+                            if (playerBottomSheetState.isExpanded &&
                                 playerBackground != PlayerBackgroundStyle.DEFAULT
                             ) {
                                 true
@@ -1277,7 +1151,7 @@ class MainActivity : ComponentActivity() {
 
                     val shouldHideStatusBars =
                         (isYearInMusicScreen && isYearInMusicStory) ||
-                            (!isAppUpdateScreen && playerBottomSheetState.isExpandedOrExpanding &&
+                            (playerBottomSheetState.isExpandedOrExpanding &&
                                 playerDesignStyle == PlayerDesignStyle.V7)
 
                     LaunchedEffect(shouldHideStatusBars, aodModeEnabled) {
@@ -1324,13 +1198,12 @@ class MainActivity : ComponentActivity() {
                             bottomInset,
                             shouldShowNavigationBar,
                             playerBottomSheetState.isDismissed,
-                            isAppUpdateScreen,
                         ) {
                             var bottom = bottomInset
                             if (shouldShowNavigationBar && !useRail) {
                                 bottom += getBottomNavPadding() + floatingBarsBottomPadding
                             }
-                            if (!isAppUpdateScreen && !playerBottomSheetState.isDismissed) {
+                            if (!playerBottomSheetState.isDismissed) {
                                 bottom += MiniPlayerHeight + MiniPlayerBottomSpacing
                             }
                             windowsInsets
@@ -1607,52 +1480,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    var showStarDialog by remember { mutableStateOf(false) }
-                    var starPromptPending by remember { mutableStateOf(false) }
-                    var whatsNewPresented by remember { mutableStateOf(false) }
-                    val whatsNewPending = whatsNewState is WhatsNewState.Checking || whatsNewState is WhatsNewState.Showing
-                    val blockingStartupModal =
-                        pendingBackupRestoreUri != null || backupInProgress || sharedSong != null ||
-                            menuState.isVisible || menuState.dialogContent != null || bottomSheetPageState.isVisible ||
-                            playerBottomSheetState.isExpandedOrExpanding || active || homeOverflowMenuExpanded || topAppBarOverflowExpanded
-                    val canPresentStartupPrompt =
-                        LocalWindowInfo.current.isWindowFocused && !blockingStartupModal && !showStarDialog && !isAppUpdateScreen
-
-                    LaunchedEffect(whatsNewState is WhatsNewState.Showing, canPresentStartupPrompt) {
-                        if (whatsNewState !is WhatsNewState.Showing) {
-                            whatsNewPresented = false
-                        } else if (canPresentStartupPrompt) {
-                            whatsNewPresented = true
-                        }
-                    }
-                    val showingWhatsNew = whatsNewState as? WhatsNewState.Showing
-                    if (showingWhatsNew != null && whatsNewPresented && !blockingStartupModal) {
-                        WhatsNewDialog(
-                            state = showingWhatsNew,
-                            disableAnimations = disableAnimations,
-                            onDismiss = { whatsNewViewModel.dismiss() },
-                            onReleaseNotes = { whatsNewViewModel.dismiss(openReleaseNotes = true) },
-                            onRetry = whatsNewViewModel::retry,
-                        )
-                    }
-
-                    LaunchedEffect(pendingUpdateVersion, whatsNewPending, canPresentStartupPrompt, isAppUpdateScreen, currentNavigationLifecycle) {
-                        if (pendingUpdateVersion != null) {
-                            if (isAppUpdateScreen) {
-                                presentedUpdateVersion = pendingUpdateVersion
-                            } else if (!whatsNewPending && canPresentStartupPrompt && currentNavigationLifecycle == Lifecycle.State.RESUMED) {
-                                navController.navigate(AppUpdateRoute) { launchSingleTop = true }
-                                presentedUpdateVersion = pendingUpdateVersion
-                            }
-                        }
-                    }
-                    LaunchedEffect(starPromptPending, pendingUpdateVersion, whatsNewPending, canPresentStartupPrompt) {
-                        if (starPromptPending && pendingUpdateVersion == null && !whatsNewPending && canPresentStartupPrompt) {
-                            starPromptPending = false
-                            showStarDialog = true
-                        }
-                    }
-
                     LaunchedEffect(Unit) {
                         kotlinx.coroutines.delay(3000)
 
@@ -1663,53 +1490,6 @@ class MainActivity : ComponentActivity() {
                                 prefs[LaunchCountKey] = newCount
                             }
                         }
-
-                        val shouldShow =
-                            withContext(Dispatchers.IO) {
-                                val hasPressed = dataStore[HasPressedStarKey] ?: false
-                                val remindAfter = dataStore[RemindAfterKey] ?: 3
-                                !hasPressed && (dataStore[LaunchCountKey] ?: 0) >= remindAfter
-                            }
-
-                        starPromptPending = shouldShow
-                    }
-
-                    if (showStarDialog) {
-                        StarDialog(
-                            onDismissRequest = { showStarDialog = false },
-                            onSupport = {
-                                coroutineScope.launch {
-                                    try {
-                                        withContext(Dispatchers.IO) {
-                                            dataStore.edit { prefs ->
-                                                prefs[HasPressedStarKey] = true
-                                                prefs[RemindAfterKey] = Int.MAX_VALUE
-                                            }
-                                        }
-                                    } catch (e: Exception) {
-                                        reportException(e)
-                                    } finally {
-                                        showStarDialog = false
-                                    }
-                                }
-                            },
-                            onLater = {
-                                coroutineScope.launch {
-                                    try {
-                                        val launch = withContext(Dispatchers.IO) { dataStore[LaunchCountKey] ?: 0 }
-                                        withContext(Dispatchers.IO) {
-                                            dataStore.edit { prefs ->
-                                                prefs[RemindAfterKey] = launch + 20
-                                            }
-                                        }
-                                    } catch (e: Exception) {
-                                        reportException(e)
-                                    } finally {
-                                        showStarDialog = false
-                                    }
-                                }
-                            },
-                        )
                     }
 
                     val currentTitleRes =
@@ -1735,10 +1515,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                     val playerBackDispatcherOwner = checkNotNull(LocalNavigationEventDispatcherOwner.current)
-                    val screenBackEnabled by remember(playerBottomSheetState, isAppUpdateScreen) {
+                    val screenBackEnabled by remember(playerBottomSheetState) {
                         derivedStateOf {
                             BackOwnershipPolicy.screensHandleBack(
-                                isAppUpdateScreen = isAppUpdateScreen,
                                 isExpandedOrExpanding = playerBottomSheetState.isExpandedOrExpanding,
                             )
                         }
@@ -1970,87 +1749,22 @@ class MainActivity : ComponentActivity() {
                                                         TopAppBarBrand()
                                                     },
                                                     actions = {
-                                                        val hasUpdateAvailable =
-                                                            BuildConfig.UPDATER_AVAILABLE &&
-                                                                Updater.isUpdateAvailable(latestVersionName ?: BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME)
-                                                        val newsTooltipState = rememberTooltipState()
-                                                        val newsLifecycleOwner = LocalLifecycleOwner.current
-                                                        LaunchedEffect(
-                                                            latestUnreadNewsTimestamp,
-                                                            newsLifecycleOwner,
-                                                            newsTooltipState,
-                                                        ) {
-                                                            val timestamp = latestUnreadNewsTimestamp
-                                                            if (timestamp == null) {
-                                                                newsTooltipState.dismiss()
-                                                                return@LaunchedEffect
-                                                            }
-                                                            newsLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                                                if (newsViewModel.claimUnreadNewsTooltip(timestamp)) {
-                                                                    try {
-                                                                        newsTooltipState.show()
-                                                                    } finally {
-                                                                        newsTooltipState.dismiss()
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        TooltipBox(
-                                                            positionProvider =
-                                                                if (hasUnreadNews) {
-                                                                    TooltipDefaults.rememberRichTooltipPositionProvider()
-                                                                } else {
-                                                                    TooltipDefaults.rememberPlainTooltipPositionProvider()
-                                                                },
-                                                            tooltip = {
-                                                                if (hasUnreadNews) {
-                                                                    RichTooltip(
-                                                                        title = { Text(stringResource(R.string.news_tooltip_title)) },
-                                                                    ) {
-                                                                        Text(stringResource(R.string.news_tooltip_body))
-                                                                    }
-                                                                } else {
-                                                                    PlainTooltip {
-                                                                        Text(stringResource(R.string.more_options))
-                                                                    }
-                                                                }
-                                                            },
-                                                            state = newsTooltipState,
-                                                        ) {
-                                                            Box {
-                                                                TranslucentTopAppBarIconButton(
-                                                                    onClick = {
-                                                                        newsTooltipState.dismiss()
-                                                                        mainMenuViewModel.toggle()
-                                                                    },
-                                                                ) {
-                                                                    BadgedBox(badge = {
-                                                                        if (hasUnreadNews || hasUpdateAvailable) {
-                                                                            Badge()
-                                                                        }
-                                                                    }) {
-                                                                        Icon(
-                                                                            painter = painterResource(R.drawable.more_horiz),
-                                                                            contentDescription =
-                                                                                stringResource(R.string.more_options),
-                                                                        )
-                                                                    }
-                                                                }
-                                                                TopAppBarOverflowMenu(
-                                                                    expanded = topAppBarOverflowExpanded,
-                                                                    profileState = menuProfileState,
-                                                                    accountImageUrl = menuAccountImageUrl,
-                                                                    hazeState = menuHazeState,
-                                                                    pureBlack = pureBlack,
-                                                                    hasUnreadNews = hasUnreadNews,
-                                                                    hasUpdateAvailable = hasUpdateAvailable,
-                                                                    onDismissRequest = mainMenuViewModel::dismiss,
-                                                                    onSelect = { destination ->
-                                                                        newsTooltipState.dismiss()
-                                                                        mainMenuViewModel.select(destination)
-                                                                    },
+                                                        Box {
+                                                            TranslucentTopAppBarIconButton(
+                                                                onClick = mainMenuViewModel::toggle,
+                                                            ) {
+                                                                Icon(
+                                                                    painter = painterResource(R.drawable.more_horiz),
+                                                                    contentDescription = stringResource(R.string.more_options),
                                                                 )
                                                             }
+                                                            TopAppBarOverflowMenu(
+                                                                expanded = topAppBarOverflowExpanded,
+                                                                hazeState = menuHazeState,
+                                                                pureBlack = pureBlack,
+                                                                onDismissRequest = mainMenuViewModel::dismiss,
+                                                                onSelect = mainMenuViewModel::select,
+                                                            )
                                                         }
                                                     },
                                                     scrollBehavior =
@@ -2291,7 +2005,6 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     bottomBar = playerBar@ {
-                                        if (isAppUpdateScreen) return@playerBar
                                         Box {
                                             val navigationProximityProvider: () -> Float =
                                                 remember(playerBottomSheetState, bottomNavigationBarHeightState) {
@@ -2673,13 +2386,7 @@ class MainActivity : ComponentActivity() {
                                         navigationBuilder(
                                             navController,
                                             topAppBarScrollBehavior,
-                                            homeViewModel,
-                                            { latestVersionName },
                                             disableAnimations,
-                                            onUpdateReleaseChecked = { release ->
-                                                startupUpdateViewModel?.acceptCheckedRelease(release)
-                                                presentedUpdateVersion = release?.version
-                                            },
                                             homeScrollConnection = homeScrollBehavior.nestedScrollConnection,
                                             searchScrollConnection = searchScrollBehavior.nestedScrollConnection,
                                             libraryScrollBehavior = libraryScrollBehavior,
@@ -2926,11 +2633,6 @@ class MainActivity : ComponentActivity() {
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
-            return
-        }
-
-        if (uri.scheme.equals("archivetune", ignoreCase = true) && authority == "login") {
-            navController.navigate(buildLoginRoute(uri.getQueryParameter(LOGIN_URL_ARGUMENT)))
             return
         }
 

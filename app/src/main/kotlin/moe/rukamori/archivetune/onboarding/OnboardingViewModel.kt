@@ -98,13 +98,7 @@ class OnboardingViewModel
                             completionErrorResId = actionState.completionErrorResId,
                             actionErrorId = actionState.failureCount,
                             actionErrorResId =
-                                actionState.failedEvent?.let { event ->
-                                    if (event is OnboardingEvent.OpenUri) {
-                                        R.string.onboarding_error_open_link
-                                    } else {
-                                        R.string.onboarding_error_open_permission
-                                    }
-                                },
+                                actionState.failedEvent?.let { R.string.onboarding_error_open_permission },
                         ),
                     )
                 } else {
@@ -143,29 +137,8 @@ class OnboardingViewModel
                 when (action) {
                     is OnboardingPermissionAction.RequestRuntimePermission -> OnboardingEvent.RequestPermission(action.permission)
                     OnboardingPermissionAction.OpenAppSettings -> OnboardingEvent.OpenAppSettings
-                    OnboardingPermissionAction.OpenInstallPackagesSettings -> OnboardingEvent.OpenInstallPackagesSettings
                 }
             launchExternalAction(event)
-        }
-
-        fun onCommunityAction(action: OnboardingCommunityActionUiModel) {
-            launchExternalAction(OnboardingEvent.OpenUri(action.url))
-        }
-
-        fun onLogin() {
-            launchExternalAction(OnboardingEvent.OpenLogin)
-        }
-
-        fun onLoginCompleted() {
-            interaction.update { it.copy(pendingEvent = null) }
-            val state = (screenState.value as? OnboardingScreenState.Success)?.uiState ?: return
-            if (state.pages.getOrNull(currentPage.value)?.id == OnboardingPageId.LOGIN) {
-                savedStateHandle["onboardingPage"] = currentPage.value + 1
-            }
-        }
-
-        fun onLoginDismissed() {
-            interaction.update { it.copy(pendingEvent = null) }
         }
 
         fun refreshPermissions() {

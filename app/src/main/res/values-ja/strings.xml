@@ -151,7 +151,6 @@
     <string name="library_empty_podcasts_title">ポッドキャストは保存されていません</string>
     <string name="library_empty_podcasts_desc">ここでポッドキャストを検索から保存して、新しいエピソードに遅れないようにしてください。</string>
     <string name="library_empty_spotify_title">Spotify プレイリストはありません</string>
-    <string name="library_empty_spotify_desc">プルダウンして更新するか、設定で Spotify の接続を確認してください。</string>
     <string name="library_spotify_sync_failed">Spotify プレイリストを更新できませんでした</string>
     <plurals name="library_stat_songs">
         <item quantity="one">歌</item>
@@ -1205,7 +1204,6 @@
     <string name="permission_status_allowed">許可される</string>
     <string name="next">次へ</string>
     <string name="allow">許可する</string>
-    <string name="onboarding_welcome_title">ArchiveTune へようこそ</string>
     <string name="onboarding_welcome_subtitle">音楽をストリーミングして、ローカルのコレクションを聴きましょう。</string>
     <string name="onboarding_permissions_title">アクセスを選択してください</string>
     <string name="onboarding_permissions_subtitle">すべての権限はオプションです。今すぐ許可するものを選択するか、続行して後で決定します。</string>
@@ -1259,7 +1257,6 @@
     <string name="onboarding_permission_group_essentials">必需品</string>
     <string name="onboarding_permission_group_essentials_desc">再生アラートとデバイス上の音楽ライブラリに推奨されます。</string>
     <string name="onboarding_permission_group_extras">エクストラ</string>
-    <string name="onboarding_permission_group_extras_desc">音楽認識、Bluetooth および Cast デバイス、アプリ内アップデートを有効にします。</string>
     <string name="onboarding_permission_group_included">付属</string>
     <string name="onboarding_permission_group_included_desc">ArchiveTune がインストールされている場合に付与されるか、必要な場合にのみ Android によって要求されます。</string>
     <string name="onboarding_permission_group_summary">%2$d中%1$dが許可されています</string>

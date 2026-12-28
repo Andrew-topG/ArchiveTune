@@ -20,7 +20,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -45,17 +44,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.androidauto.AndroidAutoConfiguration
-import moe.rukamori.archivetune.androidauto.AndroidAutoSettingsUseCases
-import moe.rukamori.archivetune.androidauto.CarArtwork
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.constants.MediaSessionConstants
 import moe.rukamori.archivetune.constants.PlaylistSongSortType
 import moe.rukamori.archivetune.constants.PlaylistSortType
-import moe.rukamori.archivetune.constants.ShowSpotifyPlaylistsKey
 import moe.rukamori.archivetune.constants.SongSortType
-import moe.rukamori.archivetune.constants.SpotifySpDcKey
 import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.db.entities.PlaylistEntity
 import moe.rukamori.archivetune.db.entities.PlaylistSong
@@ -71,11 +65,6 @@ import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.models.PersistQueue
 import moe.rukamori.archivetune.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
 import moe.rukamori.archivetune.playback.queues.Queue
-import moe.rukamori.archivetune.spotify.SpotifyLibraryRepository
-import moe.rukamori.archivetune.spotify.SpotifyMapper
-import moe.rukamori.archivetune.spotify.SpotifyPlaylistQueue
-import moe.rukamori.archivetune.spotify.models.SpotifyPlaylist
-import moe.rukamori.archivetune.spotify.models.SpotifyTrack
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
 import moe.rukamori.archivetune.utils.isLocalMediaId
@@ -95,13 +84,10 @@ class MediaLibrarySessionCallback
         @ApplicationContext val context: Context,
         val database: MusicDatabase,
         val downloadUtil: DownloadUtil,
-        private val androidAutoSettings: AndroidAutoSettingsUseCases,
-        private val spotifyLibraryRepository: SpotifyLibraryRepository,
     ) : MediaLibrarySession.Callback {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val onlineSearchItemCache = ConcurrentHashMap<String, MediaItem>()
         private val searchResultCache = ConcurrentHashMap<String, CachedSearchResult>()
-        private val spotifyTracksCache = ConcurrentHashMap<String, CachedSpotifyTracks>()
         var toggleLike: () -> Unit = {}
         var toggleStartRadio: () -> Unit = {}
         var toggleLibrary: () -> Unit = {}
@@ -109,17 +95,11 @@ class MediaLibrarySessionCallback
         var toggleSleepTimer: () -> Unit = {}
         var closePlayback: () -> Unit = {}
         var seekByIncrement: (forward: Boolean) -> Unit = {}
-        var carMediaButtonPreferences: (AndroidAutoConfiguration) -> List<CommandButton> = { emptyList() }
         var adoptQueueContinuation: (Queue, String?) -> Unit = { _, _ -> }
 
         private class CachedSearchResult(
             val items: List<MediaItem>,
             val createdAtMs: Long,
-        )
-
-        private class CachedSpotifyTracks(
-            val tracks: List<SpotifyTrack>,
-            val loadedAtMs: Long,
         )
 
         private data class AutoPlaylistSortOption(
@@ -179,12 +159,6 @@ class MediaLibrarySessionCallback
             builder
                 .setAvailableSessionCommands(availableSessionCommands)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
-            if (isCarController) {
-                val carButtons = carMediaButtonPreferences(androidAutoSettings.currentConfiguration())
-                builder
-                    .setMediaButtonPreferences(carButtons)
-                    .setCustomLayout(carButtons)
-            }
             return builder.build()
         }
 
@@ -194,7 +168,6 @@ class MediaLibrarySessionCallback
         fun release() {
             scope.cancel()
             searchResultCache.clear()
-            spotifyTracksCache.clear()
         }
 
         override fun onPlaybackResumption(
@@ -396,7 +369,7 @@ class MediaLibrarySessionCallback
                 val safePage = page.coerceAtLeast(0)
                 val safePageSize = pageSize.coerceIn(1, 50)
                 val requested = (safePage + 1) * safePageSize
-                val items = searchItems(q, requested, configuration = null)
+                val items = searchItems(q, requested)
                 val from = safePage * safePageSize
                 if (from >= items.size) return@future LibraryResult.ofItemList(emptyList(), params)
                 val to = min(from + safePageSize, items.size)
@@ -415,30 +388,22 @@ class MediaLibrarySessionCallback
         }
 
         private suspend fun carSearchItems(query: String): List<MediaItem> {
-            val configuration = androidAutoSettings.currentConfiguration()
             val items =
                 if (query.isBlank()) {
-                    database.recentSongs(AUTO_BROWSE_LIMIT).first()
-                        .availableForCar(
-                            localSongsAllowed = configuration.localSongs && androidAutoSettings.hasLocalAudioPermission(),
-                            onlineContentAllowed = androidAutoSettings.isOnlinePlaybackAllowed(configuration),
-                        )
-                        .map { it.toMediaItem(MusicService.RECENT) }
+                    database.recentSongs(AUTO_BROWSE_LIMIT).first().map { it.toMediaItem(MusicService.RECENT) }
                 } else {
-                    searchItems(query, CAR_SEARCH_RESULT_LIMIT, configuration)
+                    searchItems(query, CAR_SEARCH_RESULT_LIMIT)
                 }
-            val artworkAllowed = androidAutoSettings.isRemoteArtworkAllowed(configuration)
-            return items.take(AUTO_BROWSE_LIMIT).map { it.withCarArtworkPolicy(artworkAllowed) }
+            return items.take(AUTO_BROWSE_LIMIT)
         }
 
         private suspend fun searchItems(
             query: String,
             requested: Int,
-            configuration: AndroidAutoConfiguration?,
         ): List<MediaItem> {
             val items = ArrayList<MediaItem>(min(requested, 200))
 
-            val offlineSongs = searchOfflineSongs(query, previewSize = requested, configuration = configuration)
+            val offlineSongs = searchOfflineSongs(query, previewSize = requested)
             val existingSongIds =
                 offlineSongs.items
                     .mapTo(HashSet(offlineSongs.items.size * 2), ::searchSongIdentity)
@@ -446,8 +411,7 @@ class MediaLibrarySessionCallback
                 searchOnlineSongs(
                     query,
                     previewSize = requested,
-                    allowed = configuration == null ||
-                        (configuration.onlineVoiceSearch && androidAutoSettings.isOnlinePlaybackAllowed(configuration)),
+                    allowed = true,
                 ).filter { onlineItem ->
                     existingSongIds.add(searchSongIdentity(onlineItem))
                 }
@@ -553,52 +517,12 @@ class MediaLibrarySessionCallback
             params: MediaLibraryService.LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
             scope.future(Dispatchers.IO) {
-                val isCarController = isCarController(session, browser)
-                val configuration = if (isCarController) {
-                    androidAutoSettings.currentConfiguration()
-                } else {
-                    AndroidAutoConfiguration()
-                }
-                val localSongsAllowed = !isCarController ||
-                    (configuration.localSongs && androidAutoSettings.hasLocalAudioPermission())
-                val onlineContentAllowed = !isCarController || androidAutoSettings.isOnlinePlaybackAllowed(configuration)
-                val onlineRecommendationsAllowed = configuration.onlineRecommendations && onlineContentAllowed
-                val remoteArtworkAllowed = !isCarController || androidAutoSettings.isRemoteArtworkAllowed(configuration)
+                val localSongsAllowed = true
+                val onlineContentAllowed = true
+                val onlineRecommendationsAllowed = true
                 val items =
                     when (parentId) {
                         MusicService.ROOT -> {
-                            if (isCarController) {
-                                listOf(
-                                    browsableMediaItem(
-                                        MusicService.HOME,
-                                        context.getString(R.string.android_auto_for_you),
-                                        null,
-                                        drawableUri(R.drawable.home_filled),
-                                        MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
-                                    ),
-                                    browsableMediaItem(
-                                        MusicService.LIBRARY,
-                                        context.getString(R.string.android_auto_library),
-                                        null,
-                                        drawableUri(R.drawable.queue_music),
-                                        MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
-                                    ),
-                                    browsableMediaItem(
-                                        MusicService.DOWNLOADED,
-                                        context.getString(R.string.downloaded_songs),
-                                        null,
-                                        drawableUri(R.drawable.download),
-                                        MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                                    ),
-                                    browsableMediaItem(
-                                        MusicService.RECENT,
-                                        context.getString(R.string.history),
-                                        null,
-                                        drawableUri(R.drawable.history),
-                                        MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                                    ),
-                                )
-                            } else {
                                 listOf(
                                     browsableMediaItem(
                                         MusicService.HOME,
@@ -660,7 +584,6 @@ class MediaLibrarySessionCallback
                                         MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
                                     ),
                                 )
-                            }
                         }
 
                         MusicService.LIBRARY -> listOf(
@@ -896,26 +819,11 @@ class MediaLibrarySessionCallback
                                         playlist.thumbnails.firstOrNull()?.toUri(),
                                         MediaMetadata.MEDIA_TYPE_PLAYLIST,
                                     )
-                                } +
-                                if (onlineContentAllowed) spotifyLibraryItems() else emptyList()
-                        }
-
-                        MusicService.SPOTIFY_LIKED -> {
-                            if (onlineContentAllowed) spotifyTrackItems(parentId, SPOTIFY_LIKED_SOURCE_ID) else emptyList()
+                                }
                         }
 
                         else -> {
                             when {
-                                parentId.startsWith("${MusicService.SPOTIFY_PLAYLIST}/") -> {
-                                    val path = parentId.pathSegments()
-                                    val playlistId = path.getOrNull(1)
-                                    if (onlineContentAllowed && playlistId != null && path.size == 2) {
-                                        spotifyTrackItems(parentId, playlistId)
-                                    } else {
-                                        emptyList()
-                                    }
-                                }
-
                                 parentId.startsWith("${MusicService.ARTIST}/") -> {
                                     database
                                         .artistSongsByCreateDateAsc(parentId.removePrefix("${MusicService.ARTIST}/"))
@@ -956,11 +864,7 @@ class MediaLibrarySessionCallback
                         }
                     }
 
-                val visibleItems = if (isCarController) {
-                    items.take(AUTO_BROWSE_LIMIT).map { it.withCarArtworkPolicy(remoteArtworkAllowed) }
-                } else {
-                    items.paged(page, pageSize)
-                }
+                val visibleItems = items.paged(page, pageSize)
                 LibraryResult.ofItemList(visibleItems, params)
             }
 
@@ -1203,14 +1107,6 @@ class MediaLibrarySessionCallback
                         )
                     }
 
-                    mediaId == MusicService.SPOTIFY_LIKED ||
-                        mediaId.startsWith("${MusicService.SPOTIFY_LIKED}/") ||
-                        mediaId.startsWith("${MusicService.SPOTIFY_PLAYLIST}/") -> {
-                        spotifyItem(mediaId)?.let {
-                            LibraryResult.ofItem(it, null)
-                        } ?: LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
-                    }
-
                     mediaId.startsWith("${MusicService.ONLINE_PLAYLIST}/") -> {
                         onlinePlaylistItem(mediaId)?.let {
                             LibraryResult.ofItem(it, null)
@@ -1277,14 +1173,7 @@ class MediaLibrarySessionCallback
                         } ?: LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
                     }
                 }
-                val item = result.value
-                if (isCarController && item != null) {
-                    val remoteArtworkAllowed =
-                        androidAutoSettings.isRemoteArtworkAllowed(androidAutoSettings.currentConfiguration())
-                    LibraryResult.ofItem(item.withCarArtworkPolicy(remoteArtworkAllowed), result.params)
-                } else {
-                    result
-                }
+                result
             }
 
         override fun onSetMediaItems(
@@ -1300,43 +1189,11 @@ class MediaLibrarySessionCallback
                     MediaSession.MediaItemsWithStartPosition(emptyList(), startIndex, startPositionMs)
                 val firstItem = mediaItems.firstOrNull() ?: return@future defaultResult
                 val isCarController = isCarController(mediaSession, controller)
-                val configuration = if (isCarController) androidAutoSettings.currentConfiguration() else null
-                val localSongsAllowed = configuration == null ||
-                    (configuration.localSongs && androidAutoSettings.hasLocalAudioPermission())
-                val onlineContentAllowed = configuration == null || androidAutoSettings.isOnlinePlaybackAllowed(configuration)
-                val voicePlaylist = firstItem.requestMetadata.extras
-                    ?.getString(MediaStore.EXTRA_MEDIA_PLAYLIST)
-                    ?.trim()
-                    .orEmpty()
-                if (isCarController && voicePlaylist.isNotBlank()) {
-                    val playlist = database.searchPlaylists(voicePlaylist, previewSize = 1).first().firstOrNull()
-                    if (playlist != null) {
-                        val songs = playlistSongs(playlist.id)
-                            .availableForCar(localSongsAllowed, onlineContentAllowed)
-                        if (songs.isNotEmpty()) {
-                            return@future MediaSession.MediaItemsWithStartPosition(
-                                songs.map { it.toMediaItem() },
-                                0,
-                                startPositionMs,
-                            )
-                        }
-                    }
-                }
+                val localSongsAllowed = true
+                val onlineContentAllowed = true
                 val voiceQuery = firstItem.voiceSearchQuery()
-                val isVoiceSearchRequest = firstItem.requestMetadata.searchQuery != null ||
-                    firstItem.requestMetadata.extras?.containsKey(MediaStore.EXTRA_MEDIA_FOCUS) == true
-                if (voiceQuery.isNotBlank() || (isCarController && isVoiceSearchRequest)) {
-                    val searchQueue = if (isCarController) {
-                        resolveVoiceMediaItems(voiceQuery)
-                    } else {
-                        val offlineSongs = searchOfflineSongs(voiceQuery, previewSize = 50)
-                        val existingSongIds = offlineSongs.items
-                            .mapTo(HashSet(offlineSongs.items.size * 2), ::searchSongIdentity)
-                        val onlineSongs = searchOnlineSongs(voiceQuery, previewSize = 50).filter { onlineItem ->
-                            existingSongIds.add(searchSongIdentity(onlineItem))
-                        }
-                        interleaveMediaItems(offlineSongs.items, onlineSongs)
-                    }
+                if (voiceQuery.isNotBlank()) {
+                    val searchQueue = resolveVoiceMediaItems(voiceQuery)
                     if (searchQueue.isNotEmpty()) {
                         return@future MediaSession.MediaItemsWithStartPosition(
                             searchQueue,
@@ -1376,13 +1233,7 @@ class MediaLibrarySessionCallback
                     }
 
                     MusicService.HOME_SUGGESTED_SONGS -> {
-                        val songs = if (configuration == null ||
-                            (configuration.onlineRecommendations && onlineContentAllowed)
-                        ) {
-                            homeSuggestedSongs().map { it.toMediaItem() }
-                        } else {
-                            emptyList()
-                        }
+                        val songs = homeSuggestedSongs().map { it.toMediaItem() }
                         songs.toMediaItemsWithStartPosition(path.getOrNull(1), startPositionMs)
                     }
 
@@ -1521,11 +1372,6 @@ class MediaLibrarySessionCallback
                         )
                     }
 
-                    MusicService.SPOTIFY_LIKED, MusicService.SPOTIFY_PLAYLIST -> {
-                        if (!onlineContentAllowed) return@future defaultResult
-                        spotifyMediaItemsWithStartPosition(path, startPositionMs)
-                    }
-
                     else -> {
                         val directMediaId = firstItem.mediaId.trim()
                         if (directMediaId.isNotBlank() && !directMediaId.contains("/")) {
@@ -1575,10 +1421,7 @@ class MediaLibrarySessionCallback
                         if (query.isBlank()) {
                             listOf(item)
                         } else {
-                            val resolved = resolveVoiceMediaItems(
-                                query = query,
-                                applyAndroidAutoPolicy = isCarController(mediaSession, controller),
-                            )
+                            val resolved = resolveVoiceMediaItems(query = query)
                             resolved.ifEmpty { listOf(item) }
                         }
                     }.toMutableList()
@@ -2077,157 +1920,6 @@ class MediaLibrarySessionCallback
                     .firstOrNull { it.id == songId }
                     ?.toMediaItem(parentId)
 
-        private fun isSpotifyLibraryVisible(): Boolean =
-            context.dataStore.get(ShowSpotifyPlaylistsKey, false) &&
-                !context.dataStore[SpotifySpDcKey].isNullOrBlank()
-
-        private suspend fun spotifyPlaylists(): List<SpotifyPlaylist> {
-            spotifyLibraryRepository.restoreCachedPlaylists()
-            return spotifyLibraryRepository.playlists.value.ifEmpty { spotifyLibraryRepository.refreshPlaylists() }
-        }
-
-        private suspend fun spotifyLibraryItems(): List<MediaItem> {
-            if (!isSpotifyLibraryVisible()) return emptyList()
-            return listOf(spotifyLikedItem()) + spotifyPlaylists().map(::spotifyPlaylistMediaItem)
-        }
-
-        private fun spotifyLikedItem(): MediaItem =
-            queueMediaItem(
-                MusicService.SPOTIFY_LIKED,
-                context.getString(R.string.android_auto_spotify_liked_songs),
-                null,
-                drawableUri(R.drawable.spotify),
-                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-            )
-
-        private fun spotifyPlaylistMediaItem(playlist: SpotifyPlaylist): MediaItem =
-            queueMediaItem(
-                "${MusicService.SPOTIFY_PLAYLIST}/${playlist.id}",
-                playlist.name,
-                playlist.tracks?.total?.let { total ->
-                    context.resources.getQuantityString(R.plurals.n_song, total, total)
-                },
-                SpotifyMapper.getPlaylistThumbnail(playlist)?.toUri(),
-                MediaMetadata.MEDIA_TYPE_PLAYLIST,
-            )
-
-        private suspend fun spotifyTracks(sourceId: String): List<SpotifyTrack> {
-            val now = SystemClock.elapsedRealtime()
-            spotifyTracksCache[sourceId]
-                ?.takeIf { cached -> now - cached.loadedAtMs <= SPOTIFY_TRACKS_CACHE_MS }
-                ?.let { cached -> return cached.tracks }
-            val tracks =
-                if (sourceId == SPOTIFY_LIKED_SOURCE_ID) {
-                    spotifyLibraryRepository.likedSongs()
-                } else {
-                    spotifyLibraryRepository.playlistTracks(sourceId)
-                }.filter { track -> track.id.isNotBlank() }
-            spotifyTracksCache[sourceId] = CachedSpotifyTracks(tracks, now)
-            return tracks
-        }
-
-        private suspend fun spotifyTrackItems(
-            parentId: String,
-            sourceId: String,
-        ): List<MediaItem> {
-            if (!isSpotifyLibraryVisible()) return emptyList()
-            return spotifyTracks(sourceId)
-                .distinctBy(SpotifyTrack::id)
-                .map { track -> track.toSpotifyMediaItem(parentId) }
-        }
-
-        private suspend fun spotifyItem(mediaId: String): MediaItem? {
-            if (!isSpotifyLibraryVisible()) return null
-            val path = mediaId.pathSegments()
-            return when (path.firstOrNull()) {
-                MusicService.SPOTIFY_LIKED -> {
-                    val trackId = path.getOrNull(1) ?: return spotifyLikedItem()
-                    spotifyTracks(SPOTIFY_LIKED_SOURCE_ID)
-                        .firstOrNull { track -> track.id == trackId }
-                        ?.toSpotifyMediaItem(MusicService.SPOTIFY_LIKED)
-                }
-
-                MusicService.SPOTIFY_PLAYLIST -> {
-                    val playlistId = path.getOrNull(1) ?: return null
-                    val trackId = path.getOrNull(2)
-                    if (trackId == null) {
-                        spotifyPlaylists()
-                            .firstOrNull { playlist -> playlist.id == playlistId }
-                            ?.let(::spotifyPlaylistMediaItem)
-                    } else {
-                        spotifyTracks(playlistId)
-                            .firstOrNull { track -> track.id == trackId }
-                            ?.toSpotifyMediaItem("${MusicService.SPOTIFY_PLAYLIST}/$playlistId")
-                    }
-                }
-
-                else -> null
-            }
-        }
-
-        private suspend fun spotifyMediaItemsWithStartPosition(
-            path: List<String>,
-            startPositionMs: Long,
-        ): MediaSession.MediaItemsWithStartPosition {
-            check(isSpotifyLibraryVisible()) { context.getString(R.string.spotify_not_connected) }
-            val isLiked = path.firstOrNull() == MusicService.SPOTIFY_LIKED
-            val sourceId =
-                if (isLiked) {
-                    SPOTIFY_LIKED_SOURCE_ID
-                } else {
-                    requireNotNull(path.getOrNull(1)) { "Missing Spotify playlist id" }
-                }
-            val selectedTrackId = path.getOrNull(if (isLiked) 1 else 2)
-            val tracks = spotifyTracks(sourceId)
-            check(tracks.isNotEmpty()) { context.getString(R.string.spotify_no_tracks) }
-            val startIndex =
-                selectedTrackId
-                    ?.let { trackId -> tracks.indexOfFirst { track -> track.id == trackId }.takeIf { it >= 0 } }
-                    ?: 0
-            val title =
-                if (isLiked) {
-                    context.getString(R.string.android_auto_spotify_liked_songs)
-                } else {
-                    spotifyPlaylists().firstOrNull { playlist -> playlist.id == sourceId }?.name
-                }
-            val queue =
-                SpotifyPlaylistQueue(
-                    title = title,
-                    initialTracks = tracks,
-                    startIndex = startIndex,
-                    initialResolveLimit = SPOTIFY_CAR_RESOLVE_LIMIT,
-                )
-            val status = queue.getInitialStatus()
-            check(status.items.isNotEmpty()) { context.getString(R.string.spotify_no_tracks) }
-            withContext(Dispatchers.Main.immediate) {
-                adoptQueueContinuation(queue, status.title)
-            }
-            return MediaSession.MediaItemsWithStartPosition(
-                status.items,
-                status.mediaItemIndex,
-                startPositionMs,
-            )
-        }
-
-        private fun SpotifyTrack.toSpotifyMediaItem(parentId: String): MediaItem {
-            val artistNames = artists.joinToString { artist -> artist.name }
-            return MediaItem
-                .Builder()
-                .setMediaId("$parentId/$id")
-                .setMediaMetadata(
-                    MediaMetadata
-                        .Builder()
-                        .setTitle(name)
-                        .setSubtitle(artistNames)
-                        .setArtist(artistNames)
-                        .setArtworkUri(SpotifyMapper.getTrackThumbnail(this)?.toUri())
-                        .setIsPlayable(true)
-                        .setIsBrowsable(false)
-                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                        .setExtras(playableExtras())
-                        .build(),
-                ).build()
-        }
 
         private suspend fun addCurrentSongToPlaylist(
             mediaSession: MediaSession,
@@ -2444,19 +2136,6 @@ class MediaLibrarySessionCallback
                         .build(),
                 ).build()
 
-        private fun MediaItem.withCarArtworkPolicy(remoteArtworkAllowed: Boolean): MediaItem {
-            val artworkUri = mediaMetadata.artworkUri ?: return this
-            val isRemote = artworkUri.scheme.equals("http", ignoreCase = true) ||
-                artworkUri.scheme.equals("https", ignoreCase = true)
-            val carArtworkUri = when {
-                isRemote && !remoteArtworkAllowed -> null
-                CarArtwork.requiresLocalUri(context, artworkUri) -> CarArtwork.contentUri(context, artworkUri)
-                else -> return this
-            }
-            return buildUpon()
-                .setMediaMetadata(mediaMetadata.buildUpon().setArtworkUri(carArtworkUri).build())
-                .build()
-        }
 
         private fun List<Song>.availableForCar(
             localSongsAllowed: Boolean,
@@ -2519,7 +2198,6 @@ class MediaLibrarySessionCallback
         private suspend fun searchOfflineSongs(
             query: String,
             previewSize: Int,
-            configuration: AndroidAutoConfiguration? = null,
         ): OfflineSongSearchResult {
             if (query.isBlank() || previewSize <= 0) {
                 return OfflineSongSearchResult(
@@ -2528,18 +2206,9 @@ class MediaLibrarySessionCallback
                 )
             }
 
-            val localSongsAllowed = configuration == null ||
-                (configuration.localSongs && androidAutoSettings.hasLocalAudioPermission())
-            val onlineContentAllowed = configuration == null || androidAutoSettings.isOnlinePlaybackAllowed(configuration)
             val librarySongs = database.searchSongs(query, previewSize = previewSize).first()
-                .let { songs ->
-                    if (configuration == null) songs else songs.availableForCar(localSongsAllowed, onlineContentAllowed)
-                }
             val libraryIds = librarySongs.mapTo(HashSet(librarySongs.size)) { it.id }
             val cachedOnlySongs = searchCachedOnlySongs(query, excludeIds = libraryIds)
-                .let { songs ->
-                    if (configuration == null) songs else songs.availableForCar(localSongsAllowed, onlineContentAllowed)
-                }
 
             val items = interleaveMediaItems(
                 first = librarySongs.map { it.toMediaItem(MusicService.SONG) },
@@ -2547,7 +2216,7 @@ class MediaLibrarySessionCallback
             ).take(previewSize)
             return OfflineSongSearchResult(
                 items = items,
-                count = if (configuration == null) database.searchSongsCount(query) + cachedOnlySongs.size else items.size,
+                count = database.searchSongsCount(query) + cachedOnlySongs.size,
             )
         }
 
@@ -2612,31 +2281,13 @@ class MediaLibrarySessionCallback
         internal suspend fun resolveVoiceMediaItems(
             query: String,
             previewSize: Int = 50,
-            applyAndroidAutoPolicy: Boolean = true,
         ): List<MediaItem> {
             val q = query.trim()
-            val configuration = androidAutoSettings.currentConfiguration().takeIf { applyAndroidAutoPolicy }
-            if (q.isBlank()) {
-                if (configuration == null) return emptyList()
-                val localSongsAllowed = configuration.localSongs && androidAutoSettings.hasLocalAudioPermission()
-                val onlineContentAllowed = androidAutoSettings.isOnlinePlaybackAllowed(configuration)
-                val recent = database.recentSongs(previewSize).first()
-                    .availableForCar(localSongsAllowed, onlineContentAllowed)
-                if (recent.isNotEmpty()) return recent.map { it.toMediaItem(MusicService.RECENT) }
-                return database.quickPicks().first()
-                    .availableForCar(localSongsAllowed, onlineContentAllowed)
-                    .take(previewSize)
-                    .map { it.toMediaItem(MusicService.QUICK_PICKS) }
-            }
-            val offlineSongs = searchOfflineSongs(q, previewSize, configuration)
+            if (q.isBlank()) return emptyList()
+            val offlineSongs = searchOfflineSongs(q, previewSize)
             val existingIds = offlineSongs.items.mapTo(HashSet(offlineSongs.items.size * 2), ::searchSongIdentity)
             val onlineSongs =
-                searchOnlineSongs(
-                    q,
-                    previewSize,
-                    allowed = configuration == null ||
-                        (configuration.onlineVoiceSearch && androidAutoSettings.isOnlinePlaybackAllowed(configuration)),
-                ).filter { onlineItem ->
+                searchOnlineSongs(q, previewSize).filter { onlineItem ->
                     existingIds.add(searchSongIdentity(onlineItem))
                 }
             onlineSongs.forEach { onlineSearchItemCache[it.mediaId] = it }
@@ -2680,9 +2331,6 @@ class MediaLibrarySessionCallback
             private const val AUTO_BROWSE_LIMIT = 100
             private const val CAR_SEARCH_RESULT_LIMIT = 50
             private const val SEARCH_RESULT_CACHE_MS = 120_000L
-            private const val SPOTIFY_TRACKS_CACHE_MS = 600_000L
-            private const val SPOTIFY_CAR_RESOLVE_LIMIT = 20
-            private const val SPOTIFY_LIKED_SOURCE_ID = "liked"
             private const val AUTO_HOME_PLAYLIST_LIMIT = 20
             private const val HOME_RECENT_WINDOW_MS = 86400000L * 14L
             private const val PLAYLIST_ACTION_SHUFFLE = "_shuffle"

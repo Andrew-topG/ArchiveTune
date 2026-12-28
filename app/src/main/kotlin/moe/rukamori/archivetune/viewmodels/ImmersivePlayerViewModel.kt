@@ -63,8 +63,7 @@ class ImmersivePlayerViewModel @Inject constructor(
                 observePlayer().distinctUntilChangedBy { it?.metadata?.id },
                 observePlayer.canvasPolicy,
                 observePlayer.canvasRevision,
-                observePlayer.spotifyConnected,
-            ) { data, policy, _, _ -> data to policy }
+            ) { data, policy, _ -> data to policy }
                 .collectLatest { (data, policy) ->
                     if (data == null || !policy.ready || !policy.configuration.enabled) {
                         latestCanvas = null

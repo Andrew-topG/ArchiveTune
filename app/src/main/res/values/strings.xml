@@ -151,7 +151,7 @@
     <string name="library_empty_podcasts_title">No podcasts saved</string>
     <string name="library_empty_podcasts_desc">Save podcasts from search to keep up with new episodes here.</string>
     <string name="library_empty_spotify_title">No Spotify playlists</string>
-    <string name="library_empty_spotify_desc">Pull down to refresh, or check your Spotify connection in settings.</string>
+    <string name="library_empty_spotify_desc">Pull down to refresh, or connect Spotify from the Spotify tab.</string>
     <string name="library_spotify_sync_failed">Couldn\'t refresh Spotify playlists</string>
     <plurals name="library_stat_songs">
         <item quantity="one">song</item>
@@ -608,7 +608,7 @@
     <string name="playback_error_unknown" translatable="false">Unknown error</string>
     <string name="playback_error_no_internet" translatable="false">No network connection</string>
     <string name="playback_error_details" translatable="false">Details</string>
-    <string name="playback_error_reporting_hint">Before reporting this issue in the support server or group, update to the latest release and try again.</string>
+    <string name="playback_error_reporting_hint">If the problem continues, check your connection and try again.</string>
     <string name="playback_error_app_version" translatable="false">App version: %1$s (%2$d)</string>
     <string name="playback_error_code" translatable="false">Code</string>
     <string name="playback_error_http" translatable="false">HTTP</string>
@@ -618,7 +618,7 @@
     <string name="playback_error_http_title">Server error</string>
     <string name="playback_error_hint_no_internet">Check your Wi-Fi or mobile data connection, then try again.</string>
     <string name="playback_error_hint_timeout">The server took too long to respond. Trying again usually helps.</string>
-    <string name="playback_error_hint_no_stream">ArchiveTune couldn\'t get a playable stream for this track. Try again, or play something else.</string>
+    <string name="playback_error_hint_no_stream">Could not get a playable stream for this track. Try again, or play something else.</string>
     <string name="playback_error_hint_malformed_stream">The stream source returned data that couldn\'t be read. Try again in a moment.</string>
     <string name="playback_error_hint_decoder">This device couldn\'t decode the audio of this track.</string>
     <string name="playback_error_hint_http">The server responded with HTTP %1$d. Try again in a moment.</string>
@@ -640,12 +640,12 @@
     <string name="playback_error_verdict_module_message">%1$s reported: %2$s</string>
     <string name="playback_error_verdict_module_preparation">The module couldn\'t prepare its audio stream. YouTube Music wasn\'t used.</string>
     <string name="playback_error_verdict_module_pipeline">The module system failed before any stream was ready. YouTube Music wasn\'t used.</string>
-    <string name="playback_error_verdict_youtube_music">This problem came from YouTube Music, not a module.</string>
+    <string name="playback_error_verdict_youtube_music">This problem came from YouTube Music.</string>
     <string name="playback_error_verdict_youtube_music_fallback">No module provided this track, so it played from YouTube Music. The problem came from YouTube Music.</string>
     <string name="playback_error_verdict_youtube_music_device">YouTube Music delivered the stream, but this device couldn\'t play it.</string>
     <string name="playback_error_verdict_connection">The connection to %1$s failed or timed out before audio arrived.</string>
-    <string name="playback_error_verdict_local">This track plays from a file on this device. No module or YouTube Music stream was involved.</string>
-    <string name="playback_error_verdict_direct">This track streams from a direct link, not from YouTube Music or a module.</string>
+    <string name="playback_error_verdict_local">This track plays from a file on this device.</string>
+    <string name="playback_error_verdict_direct">This track streams from a direct link.</string>
     <string name="playback_error_modules_tried">Modules tried first</string>
     <string name="playback_error_module_cached_result">Earlier result reused</string>
     <string name="playback_error_bitrate">%1$d kbps</string>
@@ -701,7 +701,7 @@
     <string name="audio_quality_high">High</string>
     <string name="audio_quality_low">Low</string>
     <string name="low_data_mode_title">Low Data Mode</string>
-    <string name="low_data_mode_description">Uses lower-quality YouTube streams and disables playback cache and canvas on metered networks. Module audio quality stays unchanged.</string>
+    <string name="low_data_mode_description">Uses lower-quality streams and disables playback cache and canvas on metered networks.</string>
     <string name="preload_next_song_title">Preload Mode</string>
     <string name="preload_next_song_warning">Uses additional data, battery, and processing in the background.</string>
     <string name="sponsor_block_group">Sponsor Block</string>
@@ -1127,7 +1127,7 @@
     <string name="playback_state_ended">ENDED</string>
     <string name="playback_state_unknown">UNKNOWN</string>
     <string name="experimental_enabled_count">%1$d of %2$d experiments enabled</string>
-    <string name="experimental_lab_caption">Unfinished tools for diagnosing playback and integrations. They may change or disappear in a future release.</string>
+    <string name="experimental_lab_caption">Unfinished tools for playback diagnostics. They may change or disappear in a future release.</string>
     <string name="live_diagnostics">Live diagnostics</string>
     <string name="experiment_state_on">On</string>
     <string name="experiment_state_off">Off</string>
@@ -1247,14 +1247,14 @@
         <item quantity="one">%d selected download will stop and its partial file will be deleted.</item>
         <item quantity="other">%d selected downloads will stop and their partial files will be deleted.</item>
     </plurals>
-    <string name="permissions_title">Allow ArchiveTune to work best</string>
+    <string name="permissions_title">Allow Music to work best</string>
     <string name="permissions_subtitle">We use a few permissions to play and manage your music reliably. You can change these anytime in system settings.</string>
     <string name="permission_storage_title">Storage access</string>
     <string name="permission_storage_desc">Required to read your downloaded and local audio files for playback.</string>
     <string name="permission_status_allowed">Allowed</string>
     <string name="next">Next</string>
     <string name="allow">Allow</string>
-    <string name="onboarding_welcome_title">Welcome to ArchiveTune</string>
+    <string name="onboarding_welcome_title">Welcome to Music</string>
     <string name="onboarding_welcome_subtitle">Stream music and listen to your local collection.</string>
     <string name="onboarding_permissions_title">Choose your access</string>
     <string name="onboarding_permissions_subtitle">Every permission is optional. Choose what to allow now, or continue and decide later.</string>
@@ -1308,7 +1308,7 @@
     <string name="onboarding_permission_group_essentials">Essentials</string>
     <string name="onboarding_permission_group_essentials_desc">Recommended for playback alerts and your on-device music library.</string>
     <string name="onboarding_permission_group_extras">Extras</string>
-    <string name="onboarding_permission_group_extras_desc">Enable music recognition, Bluetooth and Cast devices, and in-app updates.</string>
+    <string name="onboarding_permission_group_extras_desc">Enable music recognition and Bluetooth devices.</string>
     <string name="onboarding_permission_group_included">Included</string>
     <string name="onboarding_permission_group_included_desc">Granted when ArchiveTune is installed, or requested by Android only when needed.</string>
     <string name="onboarding_permission_group_summary">%1$d of %2$d allowed</string>

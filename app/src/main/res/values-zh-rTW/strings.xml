@@ -756,7 +756,6 @@
     <string name="permission_status_allowed">允許</string>
     <string name="next">繼續</string>
     <string name="allow">允許</string>
-    <string name="onboarding_welcome_title">歡迎使用 ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">在開始收聽之前，請先設定播放、本機音樂及更新權限。</string>
     <string name="onboarding_permissions_title">查看權限</string>
     <string name="onboarding_permissions_subtitle">目前僅授予您希望授予的權限，您以後可以繼續並授予更多權限。</string>

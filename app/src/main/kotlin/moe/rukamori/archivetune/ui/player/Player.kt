@@ -199,8 +199,6 @@ import moe.rukamori.archivetune.ui.menu.AddToPlaylistDialog
 import moe.rukamori.archivetune.ui.menu.PlayerMenu
 import moe.rukamori.archivetune.ui.player.immersive.ImmersivePlayerEvent
 import moe.rukamori.archivetune.ui.player.immersive.ImmersivePlayerScreen
-import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
-import moe.rukamori.archivetune.ui.screens.buildLoginRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import android.widget.Toast
@@ -344,14 +342,6 @@ fun BottomSheetPlayer(
     val dismissPlaybackError =
         remember(playerConnection) {
             playerConnection::dismissPlaybackError
-        }
-    val navigateToLogin: (String?) -> Unit =
-        remember(navController) {
-            { recoveryUrl ->
-                navController.navigate(buildLoginRoute(recoveryUrl)) {
-                    launchSingleTop = true
-                }
-            }
         }
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
@@ -2074,20 +2064,15 @@ fun BottomSheetPlayer(
 
     val activePlaybackFailure = playbackFailure
     val isRecoveryDestination =
-        currentRoute?.startsWith(LOGIN_ROUTE) == true || currentRoute == "settings/account"
+        currentRoute == "spotify_login"
     if (activePlaybackFailure != null && !isRecoveryDestination) {
         val errorInfo = remember(activePlaybackFailure.error) { activePlaybackFailure.error.toPlaybackErrorInfo() }
-        val loginClick =
-            remember(errorInfo.loginRecoveryUrl, navigateToLogin) {
-                { navigateToLogin(errorInfo.loginRecoveryUrl) }
-            }
-
         PlaybackErrorDialog(
             failure = activePlaybackFailure,
-            showLoginAction = errorInfo.loginRecoveryUrl != null,
+            showLoginAction = false,
             onRetry = retryPlayback,
             onClose = dismissPlaybackError,
-            onLogin = loginClick,
+            onLogin = {},
         )
     }
 }

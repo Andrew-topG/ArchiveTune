@@ -535,43 +535,6 @@ private fun HomeContent(
                         }
                     }
 
-                    if (uiState.accountPlaylists.isNotEmpty()) {
-                        sectionSpacer("account_playlists")
-                        item(
-                            key = "home_account_playlists",
-                            contentType = "media_shelf",
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = MaterialTheme.shapes.extraLarge,
-                                modifier =
-                                    Modifier
-                                        .animateItem()
-                                        .padding(horizontal = 12.dp)
-                                        .fillMaxWidth(),
-                            ) {
-                                Column(modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-                                    AccountPlaylistsTitle(
-                                        accountName = uiState.accountName,
-                                        accountImageUrl = uiState.accountImageUrl,
-                                        onClick = { navController.navigate("account") },
-                                    )
-                                    AccountPlaylistsSection(
-                                        accountPlaylists = uiState.accountPlaylists,
-                                        mediaMetadata = mediaMetadata,
-                                        isPlaying = isPlaying,
-                                        navController = navController,
-                                        playerConnection = playerConnection,
-                                        menuState = menuState,
-                                        haptic = haptic,
-                                        scope = scope,
-                                        contentPadding = PaddingValues(horizontal = 4.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
                     if (uiState.forgottenFavorites.isNotEmpty()) {
                         sectionSpacer("forgotten_favorites")
                         item(

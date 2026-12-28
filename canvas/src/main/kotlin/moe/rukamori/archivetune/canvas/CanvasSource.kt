@@ -14,8 +14,6 @@ enum class CanvasSource {
     BETTER_LYRICS,
     APPLE_MUSIC,
     TIDAL,
-    SPOTIFY,
-    MODULES,
     ALL;
 
     fun accepts(provider: CanvasSource?): Boolean =

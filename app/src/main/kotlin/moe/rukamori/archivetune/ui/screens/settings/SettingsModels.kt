@@ -13,26 +13,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.graphics.shapes.RoundedPolygon
 
 @Immutable
-data class SettingsProfileState(
-    val accountName: String,
-    val accountEmail: String,
-    val accountHandle: String,
-    val accountImageUrl: String?,
-    val accountBannerUrl: String?,
-)
-
-@Immutable
-sealed interface SettingsProfileSlot {
-    data object Loading : SettingsProfileSlot
-
-    data object Hidden : SettingsProfileSlot
-
-    data class Profile(
-        val state: SettingsProfileState,
-    ) : SettingsProfileSlot
-}
-
-@Immutable
 data class SettingsContent(
     val highlights: List<SettingsHighlight>,
     val groups: List<SettingsGroup>,
@@ -66,7 +46,6 @@ data class SettingsItem(
     val title: String,
     val subtitle: String? = null,
     val badge: String? = null,
-    val showUpdateIndicator: Boolean = false,
     val accentColor: Color = Color.Unspecified,
     val onClick: () -> Unit,
 )

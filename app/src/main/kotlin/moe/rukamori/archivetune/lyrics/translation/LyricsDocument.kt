@@ -5,7 +5,7 @@
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
-package moe.rukamori.archivetune.ai
+package moe.rukamori.archivetune.lyrics.translation
 
 import moe.rukamori.archivetune.lyrics.LyricsUtils
 import org.w3c.dom.Document
@@ -20,20 +20,20 @@ import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
 
-data class AiLyricsSegment(
+data class LyricsDocumentSegment(
     val id: Int,
     val text: String,
 )
 
-sealed interface AiLyricsDocument {
+sealed interface LyricsDocument {
     val formatName: String
-    val segments: List<AiLyricsSegment>
+    val segments: List<LyricsDocumentSegment>
 
     fun rebuild(translations: Map<Int, String>): String
 }
 
-object AiLyricsDocumentParser {
-    fun parse(rawLyrics: String): AiLyricsDocument =
+object LyricsDocumentParser {
+    fun parse(rawLyrics: String): LyricsDocument =
         if (LyricsUtils.isTtml(rawLyrics)) {
             parseTtml(rawLyrics).getOrElse { parseLineBased(rawLyrics, formatName = "TTML fallback") }
         } else {
@@ -46,10 +46,10 @@ object AiLyricsDocumentParser {
     private fun parseLineBased(
         rawLyrics: String,
         formatName: String,
-    ): AiLyricsDocument {
+    ): LyricsDocument {
         val lines = rawLyrics.split('\n')
         val templates = ArrayList<LineTemplate>(lines.size)
-        val segments = ArrayList<AiLyricsSegment>()
+        val segments = ArrayList<LyricsDocumentSegment>()
         val seenSyncedLineKeys = HashSet<String>()
         lines.forEach { line ->
             val syncedMatch = SyncedLineRegex.matchEntire(line)
@@ -62,7 +62,7 @@ object AiLyricsDocumentParser {
                     if (content.isBlank()) {
                         null
                     } else {
-                        segments.size.also { segments.add(AiLyricsSegment(it, content.trim())) }
+                        segments.size.also { segments.add(LyricsDocumentSegment(it, content.trim())) }
                     }
                 templates.add(
                     LineTemplate(
@@ -81,7 +81,7 @@ object AiLyricsDocumentParser {
                     if (content.isBlank()) {
                         null
                     } else {
-                        segments.size.also { segments.add(AiLyricsSegment(it, content.trim())) }
+                        segments.size.also { segments.add(LyricsDocumentSegment(it, content.trim())) }
                     }
                 templates.add(
                     LineTemplate(
@@ -98,7 +98,7 @@ object AiLyricsDocumentParser {
         return LineBasedLyricsDocument(formatName = formatName, templates = templates, segments = segments)
     }
 
-    private fun parseTtml(rawLyrics: String): Result<AiLyricsDocument> =
+    private fun parseTtml(rawLyrics: String): Result<LyricsDocument> =
         runCatching {
             val factory =
                 DocumentBuilderFactory.newInstance().apply {
@@ -110,7 +110,7 @@ object AiLyricsDocumentParser {
                 }
             val document = factory.newDocumentBuilder().parse(InputSource(StringReader(rawLyrics)))
             val paragraphs = ArrayList<TtmlParagraph>()
-            val segments = ArrayList<AiLyricsSegment>()
+            val segments = ArrayList<LyricsDocumentSegment>()
             val elements = document.getElementsByTagName("*")
             for (index in 0 until elements.length) {
                 val element = elements.item(index) as? Element ?: continue
@@ -121,7 +121,7 @@ object AiLyricsDocumentParser {
                 val lineKey =
                     readAttributeBySuffix(element, "key")
                         ?: "archivetune-translation-$segmentId".also { key -> element.setAttribute("key", key) }
-                segments.add(AiLyricsSegment(segmentId, text))
+                segments.add(LyricsDocumentSegment(segmentId, text))
                 paragraphs.add(TtmlParagraph(element = element, segmentId = segmentId, key = lineKey))
             }
             require(segments.isNotEmpty()) { "TTML has no translatable text" }
@@ -168,8 +168,8 @@ private data class LineTemplate(
 private data class LineBasedLyricsDocument(
     override val formatName: String,
     private val templates: List<LineTemplate>,
-    override val segments: List<AiLyricsSegment>,
-) : AiLyricsDocument {
+    override val segments: List<LyricsDocumentSegment>,
+) : LyricsDocument {
     override fun rebuild(translations: Map<Int, String>): String =
         templates.joinToString("\n") { template ->
             val id = template.segmentId ?: return@joinToString template.original
@@ -193,8 +193,8 @@ private data class TtmlLyricsDocument(
     private val document: Document,
     private val originalHadDeclaration: Boolean,
     private val paragraphs: List<TtmlParagraph>,
-    override val segments: List<AiLyricsSegment>,
-) : AiLyricsDocument {
+    override val segments: List<LyricsDocumentSegment>,
+) : LyricsDocument {
     override val formatName: String = "TTML"
 
     override fun rebuild(translations: Map<Int, String>): String {

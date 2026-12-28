@@ -11,8 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import me.bush.translator.Language
-import moe.rukamori.archivetune.ai.AiLyricsDocumentParser
-import moe.rukamori.archivetune.ai.AiLyricsSegment
 import moe.rukamori.archivetune.lyrics.LyricsUtils
 import java.util.UUID
 import javax.inject.Inject
@@ -38,7 +36,7 @@ class TranslateLyricsUseCase
             targetLanguage: String,
         ): TranslateLyricsResult {
             val targetLanguageCode = resolveLanguageCode(targetLanguage) ?: return TranslateLyricsResult.UnsupportedLanguage
-            val document = withContext(Dispatchers.Default) { AiLyricsDocumentParser.parse(lyrics) }
+            val document = withContext(Dispatchers.Default) { LyricsDocumentParser.parse(lyrics) }
             if (document.segments.isEmpty()) return TranslateLyricsResult.Empty
 
             val translatedSegments = LinkedHashMap<Int, String>(document.segments.size)
@@ -72,9 +70,9 @@ class TranslateLyricsUseCase
             return runCatching { Language(normalizedLanguage, strict = true).code }.getOrNull()
         }
 
-        private fun List<AiLyricsSegment>.chunkedForTranslation(): List<List<AiLyricsSegment>> {
-            val chunks = ArrayList<List<AiLyricsSegment>>()
-            val current = ArrayList<AiLyricsSegment>()
+        private fun List<LyricsDocumentSegment>.chunkedForTranslation(): List<List<LyricsDocumentSegment>> {
+            val chunks = ArrayList<List<LyricsDocumentSegment>>()
+            val current = ArrayList<LyricsDocumentSegment>()
             var currentChars = 0
 
             forEach { segment ->
@@ -94,7 +92,7 @@ class TranslateLyricsUseCase
             return chunks
         }
 
-        private fun uniqueTranslationSeparator(segments: List<AiLyricsSegment>): String {
+        private fun uniqueTranslationSeparator(segments: List<LyricsDocumentSegment>): String {
             var separator = "<<<SEP-${UUID.randomUUID()}>>>"
             while (segments.any { segment -> segment.text.contains(separator) }) {
                 separator = "<<<SEP-${UUID.randomUUID()}>>>"

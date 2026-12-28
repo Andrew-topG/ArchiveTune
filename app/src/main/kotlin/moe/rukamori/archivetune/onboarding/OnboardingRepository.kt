@@ -47,7 +47,6 @@ class OnboardingRepository
                     add(installGrantedData(OnboardingPermissionId.AUDIO_SETTINGS))
 
                     if (BuildConfig.DISTRIBUTION == DISTRIBUTION_GMS) {
-                        add(appInstallationData())
                         add(runtimePermissionData(OnboardingPermissionId.BLUETOOTH_SCAN, bluetoothScanPermission()))
                     }
                 },
@@ -106,26 +105,6 @@ class OnboardingRepository
                     action = OnboardingPermissionAction.RequestRuntimePermission(permission),
                 )
             }
-
-        private fun appInstallationData(): OnboardingPermissionData {
-            val isAllowed =
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                    context.packageManager.canRequestPackageInstalls()
-
-            return if (isAllowed) {
-                OnboardingPermissionData(
-                    id = OnboardingPermissionId.APP_INSTALLATION,
-                    status = OnboardingPermissionStatus.ALLOWED,
-                    action = null,
-                )
-            } else {
-                OnboardingPermissionData(
-                    id = OnboardingPermissionId.APP_INSTALLATION,
-                    status = OnboardingPermissionStatus.NEEDS_ACTION,
-                    action = OnboardingPermissionAction.OpenInstallPackagesSettings,
-                )
-            }
-        }
 
         private fun deviceAudioCaptureData(): OnboardingPermissionData =
             if (

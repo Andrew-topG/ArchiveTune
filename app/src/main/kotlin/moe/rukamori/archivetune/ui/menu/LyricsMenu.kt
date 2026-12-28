@@ -94,12 +94,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.AiApiKeyKey
-import moe.rukamori.archivetune.constants.AiApiValidationStatus
-import moe.rukamori.archivetune.constants.AiApiValidationStatusKey
-import moe.rukamori.archivetune.constants.AiCustomEndpointKey
-import moe.rukamori.archivetune.constants.AiProvider
-import moe.rukamori.archivetune.constants.AiProviderKey
 import moe.rukamori.archivetune.constants.DefaultLyricsSyncOffsetMode
 import moe.rukamori.archivetune.constants.LyricsControlsVisibility
 import moe.rukamori.archivetune.constants.LyricsSyncOffsetMode
@@ -126,11 +120,6 @@ import moe.rukamori.archivetune.viewmodels.LyricsSearchFormat
 import moe.rukamori.archivetune.viewmodels.LyricsTranslationError
 import moe.rukamori.archivetune.viewmodels.LyricsTranslationScreenState
 import java.util.Locale
-
-private enum class LyricsTranslationSource {
-    AI_TRANSLATION,
-    TRANSLATION,
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -232,35 +221,14 @@ fun LyricsMenu(
     val isNetworkAvailable by viewModel.isNetworkAvailable.collectAsStateWithLifecycle()
     val lyricsSearchState by viewModel.lyricsSearchState.collectAsStateWithLifecycle()
     val lyricsTranslationState by viewModel.lyricsTranslationState.collectAsStateWithLifecycle()
-    val isAiTranslating by viewModel.isAiTranslating.collectAsStateWithLifecycle()
-    val (aiProvider) = rememberEnumPreference(AiProviderKey, AiProvider.NONE)
-    val (aiApiKey) = rememberPreference(AiApiKeyKey, "")
-    val (aiCustomEndpoint) = rememberPreference(AiCustomEndpointKey, "")
-    val (aiValidationStatus) = rememberEnumPreference(AiApiValidationStatusKey, AiApiValidationStatus.UNKNOWN)
     var expandedSearchResultId by rememberSaveable { mutableStateOf<String?>(null) }
     var searchFormatFilter by rememberSaveable { mutableStateOf<LyricsSearchFormat?>(null) }
     val currentLyrics = lyricsProvider()?.lyrics.orEmpty()
     val isTranslateEnabled =
         currentLyrics.isNotBlank() &&
             currentLyrics != LyricsEntity.LYRICS_NOT_FOUND
-    val isAiProviderConfigured = aiProvider != AiProvider.NONE
-    val isAiTranslationEnabled =
-        currentLyrics.isNotBlank() &&
-            currentLyrics != LyricsEntity.LYRICS_NOT_FOUND &&
-            isAiProviderConfigured &&
-            aiApiKey.isNotBlank() &&
-            (aiProvider != AiProvider.CUSTOM || aiCustomEndpoint.isNotBlank()) &&
-            aiValidationStatus != AiApiValidationStatus.FAILED
 
     val isStandardTranslating = lyricsTranslationState is LyricsTranslationScreenState.Loading
-    var isDialogAiTranslationRunning by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        viewModel.aiTranslationEvents.collect { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     LaunchedEffect(lyricsTranslationState) {
         when (val state = lyricsTranslationState) {
             LyricsTranslationScreenState.Success -> {
@@ -418,7 +386,7 @@ fun LyricsMenu(
                 .replace(' ', '_')
         }
     val (targetLanguage, setTargetLanguage) = rememberPreference(TranslatorTargetLangKey, defaultLanguageCode)
-    val isTranslationInProgress = isStandardTranslating || isAiTranslating
+    val isTranslationInProgress = isStandardTranslating
 
     if (showTranslateDialog) {
         val initialText = lyricsProvider()?.lyrics.orEmpty()
@@ -432,35 +400,10 @@ fun LyricsMenu(
                 value = TranslatorLanguages.load(context)
             }
         }
-        var sourceExpanded by remember { mutableStateOf(false) }
         var languageExpanded by remember { mutableStateOf(false) }
-        var selectedSource by rememberSaveable {
-            mutableStateOf(
-                if (isAiTranslationEnabled) {
-                    LyricsTranslationSource.AI_TRANSLATION
-                } else {
-                    LyricsTranslationSource.TRANSLATION
-                },
-            )
-        }
         var selectedLanguageCode by rememberSaveable { mutableStateOf(targetLanguage.ifBlank { defaultLanguageCode }) }
         val selectedLanguageName =
             languages.firstOrNull { it.code == selectedLanguageCode }?.name ?: selectedLanguageCode
-        val canUseSelectedSource = selectedSource != LyricsTranslationSource.AI_TRANSLATION || isAiTranslationEnabled
-
-        LaunchedEffect(isAiTranslationEnabled) {
-            if (!isAiTranslationEnabled && selectedSource == LyricsTranslationSource.AI_TRANSLATION) {
-                selectedSource = LyricsTranslationSource.TRANSLATION
-            }
-        }
-
-        LaunchedEffect(isAiTranslating, isDialogAiTranslationRunning) {
-            if (isDialogAiTranslationRunning && !isAiTranslating) {
-                isDialogAiTranslationRunning = false
-                showTranslateDialog = false
-            }
-        }
-
         BasicAlertDialog(
             onDismissRequest = {},
             properties =
@@ -511,67 +454,7 @@ fun LyricsMenu(
 
                         Spacer(Modifier.height(12.dp))
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.source),
-                                modifier = Modifier.width(96.dp),
-                            )
-
-                            ExposedDropdownMenuBox(
-                                expanded = sourceExpanded,
-                                onExpandedChange = {
-                                    if (!isTranslationInProgress) sourceExpanded = it
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                OutlinedTextField(
-                                    value =
-                                        when (selectedSource) {
-                                            LyricsTranslationSource.AI_TRANSLATION -> stringResource(R.string.ai_translation_menu)
-                                            LyricsTranslationSource.TRANSLATION -> stringResource(R.string.translate)
-                                        },
-                                    onValueChange = {},
-                                    enabled = !isTranslationInProgress,
-                                    readOnly = true,
-                                    singleLine = true,
-                                    trailingIcon = {
-                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceExpanded)
-                                    },
-                                    modifier =
-                                        Modifier
-                                            .menuAnchor(
-                                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                                                enabled = !isTranslationInProgress,
-                                            )
-                                            .fillMaxWidth(),
-                                )
-
-                                ExposedDropdownMenu(
-                                    expanded = sourceExpanded,
-                                    onDismissRequest = { sourceExpanded = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.ai_translation_menu)) },
-                                        enabled = isAiTranslationEnabled,
-                                        onClick = {
-                                            selectedSource = LyricsTranslationSource.AI_TRANSLATION
-                                            sourceExpanded = false
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.translate)) },
-                                        onClick = {
-                                            selectedSource = LyricsTranslationSource.TRANSLATION
-                                            sourceExpanded = false
-                                        },
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = stringResource(R.string.language_label),
                                 modifier = Modifier.width(96.dp),
@@ -629,10 +512,6 @@ fun LyricsMenu(
                         TextButton(
                             onClick = {
                                 viewModel.cancelLyricsTranslation()
-                                if (isAiTranslating) {
-                                    viewModel.cancelAiTranslation()
-                                }
-                                isDialogAiTranslationRunning = false
                                 showTranslateDialog = false
                             },
                             shapes = ButtonDefaults.shapes(),
@@ -641,32 +520,19 @@ fun LyricsMenu(
                         }
                         Spacer(Modifier.width(8.dp))
                         FilledTonalButton(
-                            enabled = !isTranslationInProgress && canUseSelectedSource,
+                            enabled = !isTranslationInProgress,
                             onClick = {
                                 val inputText = textFieldValue.text
                                 val languageCode = selectedLanguageCode
                                 val languageName = selectedLanguageName
                                 setTargetLanguage(languageCode)
 
-                                when (selectedSource) {
-                                    LyricsTranslationSource.AI_TRANSLATION -> {
-                                        isDialogAiTranslationRunning = true
-                                        viewModel.translateLyricsWithAi(
-                                            mediaMetadata = mediaMetadataProvider(),
-                                            lyrics = inputText,
-                                            targetLanguage = languageCode,
-                                        )
-                                    }
-
-                                    LyricsTranslationSource.TRANSLATION -> {
-                                        viewModel.translateLyrics(
-                                            mediaMetadata = mediaMetadataProvider(),
-                                            lyrics = inputText,
-                                            targetLanguage = languageCode,
-                                            targetLanguageName = languageName,
-                                        )
-                                    }
-                                }
+                                viewModel.translateLyrics(
+                                    mediaMetadata = mediaMetadataProvider(),
+                                    lyrics = inputText,
+                                    targetLanguage = languageCode,
+                                    targetLanguageName = languageName,
+                                )
                             },
                             shapes = ButtonDefaults.shapes(),
                         ) {

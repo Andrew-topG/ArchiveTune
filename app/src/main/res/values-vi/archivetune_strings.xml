@@ -288,8 +288,6 @@
     <string name="backup_category_library_desc">Danh sách phát, bài hát, lịch sử &amp; nghệ sĩ</string>
     <string name="backup_category_settings">Cài đặt ứng dụng</string>
     <string name="backup_category_settings_desc">Giao diện, phát lại &amp; tùy chỉnh</string>
-    <string name="backup_category_account">Thông tin tài khoản</string>
-    <string name="backup_category_account_desc">Thông tin đăng nhập YouTube, Spotify, Last.fm, Libre.fm, Discord &amp; proxy</string>
     <string name="login_success">Đăng nhập thành công</string>
     <string name="news">Tin tức từ nhà phát triển</string>
     <string name="news_loading">Đang tải tin tức…</string>

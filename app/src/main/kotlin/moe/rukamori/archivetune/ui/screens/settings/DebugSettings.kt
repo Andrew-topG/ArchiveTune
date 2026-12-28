@@ -39,7 +39,6 @@ import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.DevShowDiscordDebugKey
 import moe.rukamori.archivetune.constants.DevShowNerdStatsKey
 import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
 import moe.rukamori.archivetune.ui.component.IconButton
@@ -53,12 +52,6 @@ import moe.rukamori.archivetune.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DebugSettings(navController: NavController) {
-    val (showDevDebug, onShowDevDebugChange) =
-        rememberPreference(
-            key = DevShowDiscordDebugKey,
-            defaultValue = false,
-        )
-
     val (showNerdStats, onShowNerdStatsChange) =
         rememberPreference(
             key = DevShowNerdStatsKey,
@@ -77,7 +70,6 @@ fun DebugSettings(navController: NavController) {
     val bottomInset = playerInsets.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
     val beacons =
         listOf(
-            ExperimentBeacon(R.drawable.discord, R.string.show_discord_debug_ui, showDevDebug),
             ExperimentBeacon(R.drawable.stats, R.string.show_nerd_stats, showNerdStats),
             ExperimentBeacon(R.drawable.graphic_eq, R.string.display_codec_on_player, showCodecOnPlayer),
         )
@@ -135,16 +127,6 @@ fun DebugSettings(navController: NavController) {
                 PreferenceGroup(title = stringResource(R.string.experimental_features)) {
                     item {
                         SwitchPreference(
-                            title = { Text(stringResource(R.string.show_discord_debug_ui)) },
-                            description = stringResource(R.string.enable_discord_debug_lines),
-                            icon = { Icon(painterResource(R.drawable.discord), null) },
-                            checked = showDevDebug,
-                            onCheckedChange = onShowDevDebugChange,
-                        )
-                    }
-
-                    item {
-                        SwitchPreference(
                             title = { Text(stringResource(R.string.show_nerd_stats)) },
                             description = stringResource(R.string.description_show_nerd_stats),
                             icon = { Icon(painterResource(R.drawable.stats), null) },
@@ -185,21 +167,10 @@ fun DebugSettings(navController: NavController) {
                 }
             }
 
-            if (showDevDebug || showNerdStats) {
+            if (showNerdStats) {
                 item(key = "live_diagnostics_title", contentType = "section_title") {
                     PreferenceGroupTitle(
                         title = stringResource(R.string.live_diagnostics),
-                        modifier =
-                            Modifier
-                                .experimentalItemMotion(this)
-                                .padding(horizontal = ExperimentalScreenGutter),
-                    )
-                }
-            }
-
-            if (showDevDebug) {
-                item(key = "discord_panel", contentType = "diagnostics_panel") {
-                    ExperimentalDiscordPanel(
                         modifier =
                             Modifier
                                 .experimentalItemMotion(this)

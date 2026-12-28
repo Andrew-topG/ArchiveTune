@@ -247,7 +247,6 @@ val EnableMegalobizLyricsKey = booleanKey("enableMegalobizLyrics")
 val EnablePaxsenixLyricsKey = booleanKey("enablePaxsenixLyrics")
 val PaxsenixApiKeyKey = stringKey("paxsenixApiKey")
 val EnablePaxsenixAppleMusicLyricsKey = booleanKey("enablePaxsenixAppleMusicLyrics")
-val EnablePaxsenixSpotifyLyricsKey = booleanKey("enablePaxsenixSpotifyLyrics")
 val EnablePaxsenixMusixmatchLyricsKey = booleanKey("enablePaxsenixMusixmatchLyrics")
 val EnableUnisonLyricsKey = booleanKey("enableUnisonLyrics")
 val HideExplicitKey = booleanKey("hideExplicit")
@@ -672,7 +671,6 @@ enum class PreferredLyricsProvider {
     SIMPMUSIC,
     UNISON,
     PAXSENIX_APPLE_MUSIC,
-    PAXSENIX_SPOTIFY,
     PAXSENIX_MUSIXMATCH,
 }
 
@@ -689,7 +687,6 @@ val DefaultLyricsProviderOrder =
         PreferredLyricsProvider.SIMPMUSIC,
         PreferredLyricsProvider.UNISON,
         PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC,
-        PreferredLyricsProvider.PAXSENIX_SPOTIFY,
         PreferredLyricsProvider.PAXSENIX_MUSIXMATCH,
     )
 

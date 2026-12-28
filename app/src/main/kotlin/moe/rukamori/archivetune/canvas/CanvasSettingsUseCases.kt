@@ -69,7 +69,6 @@ class CanvasSettingsUseCases @Inject constructor(
     private val repository: CanvasSettingsRepository,
 ) {
     val policy = CanvasNetworkAccess.policy
-    val spotifyConnected = repository.spotifyConnected
 
     suspend fun setEnabled(enabled: Boolean) = repository.setEnabled(enabled)
     suspend fun setSource(source: CanvasSource) = repository.setSource(source)
@@ -84,28 +83,24 @@ class CanvasSettingsUseCases @Inject constructor(
     suspend fun cacheBytes(): Long = repository.cacheBytes()
     suspend fun clearCache() = repository.clearCache()
 
-    fun pendingHealth(policy: CanvasPolicy, spotifyConnected: Boolean): CanvasHealthStatus = CanvasHealthStatus(
+    fun pendingHealth(policy: CanvasPolicy): CanvasHealthStatus = CanvasHealthStatus(
         betterLyrics = healthAvailability(policy, CanvasSource.BETTER_LYRICS),
         appleMusic = healthAvailability(policy, CanvasSource.APPLE_MUSIC),
         tidal = healthAvailability(policy, CanvasSource.TIDAL),
-        spotify = healthAvailability(policy, CanvasSource.SPOTIFY, spotifyConnected),
-        modules = healthAvailability(policy, CanvasSource.MODULES),
     )
 
-    suspend fun checkHealth(policy: CanvasPolicy, spotifyConnected: Boolean): CanvasHealthStatus = coroutineScope {
+    suspend fun checkHealth(policy: CanvasPolicy): CanvasHealthStatus = coroutineScope {
         val betterLyrics = async { checkProvider(policy, CanvasSource.BETTER_LYRICS) }
         val appleMusic = async { checkProvider(policy, CanvasSource.APPLE_MUSIC) }
         val tidal = async { checkProvider(policy, CanvasSource.TIDAL) }
-        val spotify = async { checkProvider(policy, CanvasSource.SPOTIFY, spotifyConnected) }
-        val modules = async { checkProvider(policy, CanvasSource.MODULES) }
-        CanvasHealthStatus(betterLyrics.await(), appleMusic.await(), tidal.await(), spotify.await(), modules.await())
+        CanvasHealthStatus(betterLyrics.await(), appleMusic.await(), tidal.await())
     }
 
-    private suspend fun checkProvider(policy: CanvasPolicy, source: CanvasSource, spotifyConnected: Boolean = true): CanvasHealth {
-        val availability = healthAvailability(policy, source, spotifyConnected)
+    private suspend fun checkProvider(policy: CanvasPolicy, source: CanvasSource): CanvasHealth {
+        val availability = healthAvailability(policy, source)
         if (availability != CanvasHealth.CHECKING) return availability
         return try {
-            if (withTimeoutOrNull(if (source == CanvasSource.SPOTIFY) 45_000L else 20_000L) { repository.isHealthy(source) } == true) {
+            if (withTimeoutOrNull(20_000L) { repository.isHealthy(source) } == true) {
                 CanvasHealth.AVAILABLE
             } else {
                 CanvasHealth.UNAVAILABLE
@@ -118,11 +113,10 @@ class CanvasSettingsUseCases @Inject constructor(
         }
     }
 
-    private fun healthAvailability(policy: CanvasPolicy, source: CanvasSource, spotifyConnected: Boolean = true): CanvasHealth = when {
+    private fun healthAvailability(policy: CanvasPolicy, source: CanvasSource): CanvasHealth = when {
         !policy.ready -> CanvasHealth.NOT_CHECKED
         !policy.configuration.source.accepts(source) -> CanvasHealth.NOT_SELECTED
         !policy.configuration.enabled -> CanvasHealth.DISABLED
-        source == CanvasSource.SPOTIFY && !spotifyConnected -> CanvasHealth.NOT_CONNECTED
         !policy.connectivity.online -> CanvasHealth.OFFLINE
         policy.configuration.wifiOnly && !policy.connectivity.wifi -> CanvasHealth.WIFI_REQUIRED
         policy.configuration.lowDataMode && policy.connectivity.metered -> CanvasHealth.LOW_DATA_MODE

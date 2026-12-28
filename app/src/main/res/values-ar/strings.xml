@@ -922,7 +922,6 @@
     <string name="permission_status_allowed">مسموح</string>
     <string name="next">التالي</string>
     <string name="allow">سماح</string>
-    <string name="onboarding_welcome_title">مرحبًا بك في ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">قم بإعداد التشغيل والموسيقى المحلية وأذونات التحديث قبل البدء في الاستماع.</string>
     <string name="onboarding_permissions_title">مراجعة الأذونات</string>
     <string name="onboarding_permissions_subtitle">امنح فقط ما تريده الآن. يمكنك المتابعة والسماح بالأذونات لاحقًا.</string>

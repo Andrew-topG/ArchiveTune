@@ -23,8 +23,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import moe.rukamori.archivetune.aicontentfilter.FilterAiContentUseCase
-import moe.rukamori.archivetune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -45,8 +43,6 @@ class OnlineSearchSuggestionViewModel
     constructor(
         @ApplicationContext val context: Context,
         private val database: MusicDatabase,
-        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
-        private val filterAiContent: FilterAiContentUseCase,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
         private val retryRequests = MutableStateFlow(0)
@@ -113,12 +109,10 @@ class OnlineSearchSuggestionViewModel
                                 status = SuggestionRemoteStatus.Loaded,
                                 queries = result.queries.distinct(),
                                 items =
-                                    filterAiContent(
-                                        result.recommendedItems
-                                            .filterExplicit(hideExplicit)
-                                            .filterVideo(hideVideo),
-                                        loadAiContentFilterPolicy(),
-                                    ).distinctBy { it.id },
+                                    result.recommendedItems
+                                        .filterExplicit(hideExplicit)
+                                        .filterVideo(hideVideo)
+                                        .distinctBy { it.id },
                             )
                         },
                         onFailure = { throwable ->

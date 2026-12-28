@@ -19,7 +19,6 @@ import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.db.InternalDatabase
 import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.extensions.zipOutputStream
-import moe.rukamori.archivetune.updates.WhatsNewRepository
 import moe.rukamori.archivetune.utils.dataStore
 import java.io.FileInputStream
 import java.io.OutputStream
@@ -48,7 +47,6 @@ class BackupArchiveRepository
         @ApplicationContext private val context: Context,
         private val database: MusicDatabase,
         private val operationCoordinator: BackupOperationCoordinator,
-        private val modules: moe.rukamori.archivetune.modules.ModuleRepository,
     ) {
         suspend fun createBackup(
             uri: Uri,
@@ -73,7 +71,7 @@ class BackupArchiveRepository
                         emptyList()
                     }
 
-                val totalUnits = (if (includeSettings) 2 else 0) + (if (includeLibrary) 1 else 0) + dbFiles.size
+                val totalUnits = (if (includeSettings) 1 else 0) + (if (includeLibrary) 1 else 0) + dbFiles.size
                 val unitSpan = 100f / totalUnits.coerceAtLeast(1)
                 var completedUnits = 0
                 var lastProgress: BackupArchiveProgress? = null
@@ -108,10 +106,6 @@ class BackupArchiveRepository
                         emit(BackupArchiveStep.EXPORT_SETTINGS, indeterminate = true)
                         zipStream.putNextEntry(ZipEntry(SETTINGS_XML_FILENAME))
                         writeSettingsToXml(zipStream, settingsExcludedKeys)
-                        zipStream.closeEntry()
-                        completedUnits++
-                        zipStream.putNextEntry(ZipEntry(moe.rukamori.archivetune.modules.ModuleRepository.BACKUP_ENTRY))
-                        zipStream.write(modules.exportPortable())
                         zipStream.closeEntry()
                         completedUnits++
                     }
@@ -175,7 +169,6 @@ class BackupArchiveRepository
             preferences.forEach { (key, value) ->
                 if (
                     key.name !in excludedKeyNames &&
-                    key.name !in WhatsNewRepository.LOCAL_PREFERENCE_KEYS &&
                     key.name !in ScheduledBackupRepository.NON_PORTABLE_PREFERENCE_KEYS
                 ) {
                     serializer.writePreference(key, value)

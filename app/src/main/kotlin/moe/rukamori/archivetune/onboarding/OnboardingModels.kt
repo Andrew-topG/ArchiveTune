@@ -34,8 +34,6 @@ data class OnboardingUiState(
     val versionName: String,
     val pages: ImmutableList<OnboardingPageUiModel>,
     val permissions: ImmutableList<OnboardingPermissionUiModel>,
-    val loginBenefits: ImmutableList<OnboardingLoginBenefitUiModel>,
-    val communityActions: ImmutableList<OnboardingCommunityActionUiModel>,
     val isBusy: Boolean = false,
     val isCompleting: Boolean = false,
     @StringRes val completionErrorResId: Int? = null,
@@ -53,17 +51,7 @@ data class OnboardingPageUiModel(
 enum class OnboardingPageId {
     WELCOME,
     PERMISSIONS,
-    LOGIN,
-    COMMUNITY,
 }
-
-@Immutable
-data class OnboardingLoginBenefitUiModel(
-    val id: String,
-    @StringRes val titleResId: Int,
-    @StringRes val descriptionResId: Int,
-    @DrawableRes val iconResId: Int,
-)
 
 @Immutable
 data class OnboardingPermissionUiModel(
@@ -90,7 +78,6 @@ enum class OnboardingPermissionId {
     NETWORK,
     PLAYBACK_SERVICE,
     AUDIO_SETTINGS,
-    APP_INSTALLATION,
     BLUETOOTH_SCAN,
 }
 
@@ -108,19 +95,8 @@ sealed interface OnboardingPermissionAction {
         val permission: String,
     ) : OnboardingPermissionAction
 
-    data object OpenInstallPackagesSettings : OnboardingPermissionAction
-
     data object OpenAppSettings : OnboardingPermissionAction
 }
-
-@Immutable
-data class OnboardingCommunityActionUiModel(
-    val id: String,
-    @StringRes val titleResId: Int,
-    @StringRes val descriptionResId: Int,
-    @DrawableRes val iconResId: Int,
-    val url: String,
-)
 
 data class OnboardingData(
     val shouldShowOnboarding: Boolean,
@@ -132,13 +108,5 @@ sealed interface OnboardingEvent {
         val permission: String,
     ) : OnboardingEvent
 
-    data object OpenInstallPackagesSettings : OnboardingEvent
-
     data object OpenAppSettings : OnboardingEvent
-
-    data object OpenLogin : OnboardingEvent
-
-    data class OpenUri(
-        val url: String,
-    ) : OnboardingEvent
 }

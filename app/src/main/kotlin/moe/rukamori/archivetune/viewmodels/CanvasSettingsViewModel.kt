@@ -100,10 +100,9 @@ class CanvasSettingsViewModel @Inject constructor(
     private val health = useCases.policy
         .map { it.copy(configuration = it.configuration.copy(cacheLimitMb = 0)) }
         .distinctUntilChanged()
-        .combine(useCases.spotifyConnected) { policy, connected -> policy to connected }
-        .transformLatest { (policy, connected) ->
-            emit(useCases.pendingHealth(policy, connected))
-            emit(useCases.checkHealth(policy, connected))
+        .transformLatest { policy ->
+            emit(useCases.pendingHealth(policy))
+            emit(useCases.checkHealth(policy))
         }
     private val cacheBytes = flow {
         while (currentCoroutineContext().isActive) {

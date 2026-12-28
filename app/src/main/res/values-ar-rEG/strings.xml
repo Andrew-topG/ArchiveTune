@@ -791,7 +791,6 @@
     <string name="permission_status_allowed">مسموح بيه</string>
     <string name="next">التالي</string>
     <string name="allow">سماح</string>
-    <string name="onboarding_welcome_title">أهلاً بيك في ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">ظبّط التشغيل، المزيكا المحلية، وصلاحيات التحديثات قبل ما تبدأ تسمع.</string>
     <string name="onboarding_permissions_title">راجِع الصلاحيات</string>
     <string name="onboarding_permissions_subtitle">ادينا الصلاحيات اللي عايزها دلوقتي بس. تقدر تكمل وتفعل الباقي بعدين.</string>

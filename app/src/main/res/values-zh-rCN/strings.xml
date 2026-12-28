@@ -914,7 +914,6 @@
     <string name="download_failed_state">下载失败</string>
     <string name="search_downloads">搜索下载内容</string>
     <string name="no_matching_downloads">未找到匹配的下载项</string>
-    <string name="onboarding_welcome_title">欢迎使用 ArchiveTune</string>
     <string name="onboarding_welcome_subtitle">在开始听歌前，请完成播放设置、本地音乐接入及必要的权限配置</string>
     <string name="onboarding_permissions_title">权限检查</string>
     <string name="onboarding_permissions_subtitle">仅授予你目前所需的权限即可。你可以直接继续，并在日后随时进行授权</string>

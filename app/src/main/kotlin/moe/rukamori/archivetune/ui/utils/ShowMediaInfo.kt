@@ -270,23 +270,6 @@ private fun MediaInfoContent(
                                     onRetry = onRetry,
                                 )
                             }
-                            when (val module = model.moduleDetails) {
-                                is MediaInfoState.Success -> {
-                                    Text(
-                                        text = stringResource(R.string.modules_metadata_section, module.data.moduleName),
-                                        style = MaterialTheme.typography.titleSmallEmphasized,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.semantics { heading() },
-                                    )
-                                    MediaInfoDetailGroup(items = module.data.items, onCopy = onCopy)
-                                }
-                                MediaInfoState.Loading, is MediaInfoState.Error -> MediaInfoStatusPanel(
-                                    title = stringResource(R.string.modules_metadata_title),
-                                    state = module,
-                                    onRetry = onRetry,
-                                )
-                                MediaInfoState.Empty -> Unit
-                            }
                         }
 
                         MediaInfoTab.Numbers -> {

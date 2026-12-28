@@ -668,7 +668,6 @@ private fun PreferredLyricsProvider.enableLabel(): String = stringResource(
         PreferredLyricsProvider.SIMPMUSIC -> R.string.enable_simpmusic_lyrics
         PreferredLyricsProvider.UNISON -> R.string.enable_unison_lyrics
         PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC -> R.string.paxsenix_apple_music
-        PreferredLyricsProvider.PAXSENIX_SPOTIFY -> R.string.paxsenix_spotify
         PreferredLyricsProvider.PAXSENIX_MUSIXMATCH -> R.string.paxsenix_musixmatch
     },
 )
@@ -688,7 +687,6 @@ private fun PreferredLyricsProvider.displayName(): String =
         PreferredLyricsProvider.LRC_RED -> "lrc.red"
         PreferredLyricsProvider.SIMPMUSIC -> "SimpMusic"
         PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC -> stringResource(R.string.paxsenix_apple_music)
-        PreferredLyricsProvider.PAXSENIX_SPOTIFY -> stringResource(R.string.paxsenix_spotify)
         PreferredLyricsProvider.PAXSENIX_MUSIXMATCH -> stringResource(R.string.paxsenix_musixmatch)
         PreferredLyricsProvider.UNISON -> "Unison"
     }

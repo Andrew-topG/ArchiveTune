@@ -42,7 +42,6 @@ import moe.rukamori.archivetune.constants.EnableMegalobizLyricsKey
 import moe.rukamori.archivetune.constants.EnablePaxsenixAppleMusicLyricsKey
 import moe.rukamori.archivetune.constants.EnablePaxsenixLyricsKey
 import moe.rukamori.archivetune.constants.EnablePaxsenixMusixmatchLyricsKey
-import moe.rukamori.archivetune.constants.EnablePaxsenixSpotifyLyricsKey
 import moe.rukamori.archivetune.constants.EnableSimpMusicLyricsKey
 import moe.rukamori.archivetune.constants.EnableUnisonLyricsKey
 import moe.rukamori.archivetune.constants.EnableYouLyPlusLyricsKey
@@ -52,8 +51,6 @@ import moe.rukamori.archivetune.constants.PreferredLyricsProvider
 import moe.rukamori.archivetune.constants.deserializeLyricsProviderOrder
 import moe.rukamori.archivetune.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import moe.rukamori.archivetune.models.MediaMetadata
-import moe.rukamori.archivetune.modules.ModuleCapabilities
-import moe.rukamori.archivetune.modules.ModuleContentRepository
 import moe.rukamori.archivetune.utils.GlobalLog
 import moe.rukamori.archivetune.utils.NetworkConnectivityObserver
 import moe.rukamori.archivetune.utils.dataStore
@@ -67,7 +64,6 @@ class LyricsHelper
     constructor(
         @ApplicationContext private val context: Context,
         private val networkConnectivity: NetworkConnectivityObserver,
-        private val moduleContent: ModuleContentRepository,
     ) {
         private val baseProviders =
             listOf(
@@ -82,7 +78,6 @@ class LyricsHelper
                 SimpMusicLyricsProvider,
                 UnisonLyricsProvider,
                 PaxsenixAppleMusicLyricsProvider,
-                PaxsenixSpotifyLyricsProvider,
                 PaxsenixMusixmatchLyricsProvider,
                 YouTubeSubtitleLyricsProvider,
                 YouTubeLyricsProvider,
@@ -101,14 +96,12 @@ class LyricsHelper
                 SimpMusicLyricsProvider to EnableSimpMusicLyricsKey,
                 UnisonLyricsProvider to EnableUnisonLyricsKey,
                 PaxsenixAppleMusicLyricsProvider to EnablePaxsenixAppleMusicLyricsKey,
-                PaxsenixSpotifyLyricsProvider to EnablePaxsenixSpotifyLyricsKey,
                 PaxsenixMusixmatchLyricsProvider to EnablePaxsenixMusixmatchLyricsKey,
             )
 
         private val paxsenixProviders =
             setOf(
                 PaxsenixAppleMusicLyricsProvider,
-                PaxsenixSpotifyLyricsProvider,
                 PaxsenixMusixmatchLyricsProvider,
             )
 
@@ -449,7 +442,6 @@ class LyricsHelper
                     PreferredLyricsProvider.LRC_RED to LrcRedLyricsProvider,
                     PreferredLyricsProvider.SIMPMUSIC to SimpMusicLyricsProvider,
                     PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC to PaxsenixAppleMusicLyricsProvider,
-                    PreferredLyricsProvider.PAXSENIX_SPOTIFY to PaxsenixSpotifyLyricsProvider,
                     PreferredLyricsProvider.PAXSENIX_MUSIXMATCH to PaxsenixMusixmatchLyricsProvider,
                     PreferredLyricsProvider.UNISON to UnisonLyricsProvider,
                 )
@@ -457,24 +449,13 @@ class LyricsHelper
             val rest = baseProviders.filterNot { it in userOrdered }
             val paxsenixEnabled = preferences[EnablePaxsenixLyricsKey] ?: true
             val paxsenixApiKeyConfigured = !preferences[PaxsenixApiKeyKey].isNullOrBlank()
-            val moduleProviders = moduleProviders()
-            return moduleProviders + (userOrdered + rest).distinct().filter { provider ->
+            return (userOrdered + rest).distinct().filter { provider ->
                 val providerEnabled = providerPreferenceKeys[provider]?.let { preferences[it] } ?: true
                 val paxsenixProviderEnabled =
                     provider !in paxsenixProviders || (paxsenixEnabled && paxsenixApiKeyConfigured)
                 providerEnabled && paxsenixProviderEnabled
             }
         }
-
-        private suspend fun moduleProviders(): List<LyricsProvider> =
-            try {
-                moduleContent.providers(ModuleCapabilities.LYRICS).map { ModuleLyricsProvider(it, moduleContent) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                reportException(e)
-                emptyList()
-            }
 
         fun clearCache() {
             synchronized(cacheLock) {

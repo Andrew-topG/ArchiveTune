@@ -47,7 +47,6 @@
         </intent>
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.youtube" />
-        <package android:name="com.google.android.projection.gearhead" />
     </queries>
     <application
         android:name=".App"
@@ -193,19 +192,6 @@
         </activity>
 
         <activity
-            android:name=".modules.ModuleAuthorizationActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@style/Theme.ArchiveTune.Transparent">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="archivetune" android:host="module-session" />
-            </intent-filter>
-        </activity>
-
-        <activity
             android:name=".musicrecognition.MusicRecognitionTileActionActivity"
             android:excludeFromRecents="true"
             android:exported="false"
@@ -239,12 +225,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
-
-        <provider
-            android:name=".androidauto.CarArtworkProvider"
-            android:authorities="${applicationId}.carartwork"
-            android:exported="true"
-            tools:ignore="ExportedContentProvider" />
 
         <service
             android:name=".playback.MusicService"
@@ -472,21 +452,6 @@
             android:exported="true"
             android:process=":crash"
             android:theme="@style/Theme.ArchiveTune">
-        </activity>
-
-        <activity
-            android:name=".discord.DiscordOAuthCallbackActivity"
-            android:exported="true"
-            android:noHistory="true"
-            android:theme="@style/Theme.ArchiveTune">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="${discordRedirectScheme}" />
-            </intent-filter>
         </activity>
     </application>
 

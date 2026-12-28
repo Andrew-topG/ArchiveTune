@@ -38,14 +38,6 @@ val apiBearerToken = System.getenv("API_BEARER_TOKEN")?.trim()
     ?: localProperties.getProperty("API_BEARER_TOKEN")?.trim()
     ?: ""
 
-val discordApplicationId =
-    (
-        localProperties.getProperty("DISCORD_APPLICATION_ID")
-            ?: System.getenv("DISCORD_APPLICATION_ID")
-            ?: "1165706613961789445"
-        ).trim()
-val discordApplicationIdLong = discordApplicationId.toLongOrNull() ?: 1165706613961789445L
-val discordRedirectScheme = "discord-$discordApplicationId"
 val releaseKeystoreFile = file("keystore/release.keystore")
 val releaseStorePassword =
     System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
@@ -67,22 +59,11 @@ android {
     applicationId = "moe.rukamori.archivetune"
         minSdk = 26
         targetSdk = 37
-        versionCode = 144
-        versionName = "16.1.0"
+        versionCode = 145
+        versionName = "16.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-
-        val lastfmApiKey =
-            localProperties.getProperty("LASTFM_API_KEY")
-                ?: System.getenv("LASTFM_API_KEY")
-                ?: ""
-        val lastfmSecret =
-            localProperties.getProperty("LASTFM_SECRET")
-                ?: System.getenv("LASTFM_SECRET")
-                ?: ""
-        buildConfigField("String", "LASTFM_API_KEY", "\"$lastfmApiKey\"")
-        buildConfigField("String", "LASTFM_SECRET", "\"$lastfmSecret\"")
 
         val togetherBearerToken =
             localProperties.getProperty("TOGETHER_BEARER_TOKEN")
@@ -108,29 +89,7 @@ android {
             versionName = nightlyVersionName
         }
         buildConfigField("String", "DISTRIBUTION", "\"gms\"")
-        buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
 
-        val githubOwner =
-            System.getenv("GITHUB_OWNER")?.trim()
-                ?: localProperties.getProperty("GITHUB_OWNER")?.trim()
-                ?: "rukamori"
-        val githubRepo =
-            System.getenv("GITHUB_REPO")?.trim()
-                ?: localProperties.getProperty("GITHUB_REPO")?.trim()
-                ?: "ArchiveTune"
-        buildConfigField("String", "GITHUB_OWNER", githubOwner.asBuildConfigString())
-        buildConfigField("String", "GITHUB_REPO", githubRepo.asBuildConfigString())
-
-        val releaseGithubOwner =
-            System.getenv("RELEASE_GITHUB_OWNER")?.trim()
-                ?: localProperties.getProperty("RELEASE_GITHUB_OWNER")?.trim()
-                ?: githubOwner
-        val releaseGithubRepo =
-            System.getenv("RELEASE_GITHUB_REPO")?.trim()
-                ?: localProperties.getProperty("RELEASE_GITHUB_REPO")?.trim()
-                ?: githubRepo
-        buildConfigField("String", "RELEASE_GITHUB_OWNER", releaseGithubOwner.asBuildConfigString())
-        buildConfigField("String", "RELEASE_GITHUB_REPO", releaseGithubRepo.asBuildConfigString())
         
         externalNativeBuild {
             cmake {
@@ -153,11 +112,6 @@ android {
         create("foss") {
             dimension = "distribution"
             buildConfigField("String", "DISTRIBUTION", "\"foss\"")
-            buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
-            buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordApplicationId\"")
-            buildConfigField("long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
-            buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
-            manifestPlaceholders["discordRedirectScheme"] = discordRedirectScheme
         }
         create("mobile") {
             dimension = "device"
@@ -312,7 +266,6 @@ dependencies {
     implementation(libs.media3)
     implementation("androidx.media3:media3-exoplayer-hls:${libs.versions.media3.get()}")
     implementation(libs.media3.session)
-    implementation(libs.car.app)
     implementation(libs.media3.okhttp)
     implementation("androidx.media3:media3-ui:${libs.versions.media3.get()}")
     implementation("androidx.media3:media3-ui-compose:${libs.versions.media3.get()}")
@@ -342,12 +295,10 @@ dependencies {
     implementation(project(":lyrics:lrcred"))
     implementation(project(":lyrics:binimum"))
     implementation(project(":lyrics:megalobiz"))
-    implementation(project(":lastfm"))
     implementation(project(":canvas"))
-    implementation(project(":shazamkit"))
     implementation(project(":spotifycore"))
+    implementation(project(":shazamkit"))
     implementation(project(":morideobfuscator"))
-    implementation(project(":modules"))
     implementation("androidx.media3:media3-exoplayer-dash:${libs.versions.media3.get()}")
     implementation("com.materialkolor:material-kolor:5.0.1")
 

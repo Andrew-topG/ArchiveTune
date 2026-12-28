@@ -29,10 +29,6 @@ object SettingsDimensions {
     val HubBlockSpacing = 28.dp
     val HubSectionHeaderBottomPadding = 10.dp
 
-    val ProfileCoverHeight = 116.dp
-    val ProfileAvatarSize = 88.dp
-    val ProfileAvatarRing = 4.dp
-    val ProfileAvatarIconSize = 40.dp
 
     val HighlightTileMinHeight = 148.dp
     val HighlightTileGap = 10.dp

@@ -959,7 +959,7 @@ private fun LocalSongFolderRow(
                 }
             }
             IconButton(onClick = onRemove, enabled = enabled) {
-                Icon(painterResource(R.drawable.close), stringResource(R.string.modules_remove))
+                Icon(painterResource(R.drawable.close), stringResource(R.string.remove))
             }
         }
     }
