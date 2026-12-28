@@ -3,13 +3,14 @@
 Personal experimental fork of ArchiveTune by Rukamori. Licensed under GPL-3.0 (see `LICENSE`).
 
 - Repository: https://github.com/Andrew-topG/ArchiveTune
-- Version: 16.1.0 (versionCode 144)
+- Version: 16.2.0 (versionCode 145)
 - Build variant: `foss` / `mobile` / `arm64`
 
 ## Notes
 
 - Pruned to build only the `foss` `mobile` `arm64` (`arm64-v8a`) variant; other flavors and non-build files were removed.
 - About screen shows only the app name, version, and fork GitHub link.
+- Customized as a minimal **Music** app with Spotify login/library browsing and YouTube Music match playback.
 
 ## Releases
 
