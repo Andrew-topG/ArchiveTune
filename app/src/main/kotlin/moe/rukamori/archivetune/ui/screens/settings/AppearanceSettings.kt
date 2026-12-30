@@ -349,7 +349,7 @@ fun AppearanceSettings(navController: NavController) {
     val (quickPicksDisplayMode, onQuickPicksDisplayModeChange) =
         rememberEnumPreference(
             QuickPicksDisplayModeKey,
-            defaultValue = QuickPicksDisplayMode.CARD,
+            defaultValue = QuickPicksDisplayMode.LIST,
         )
 
     val customFontPickerLauncher =

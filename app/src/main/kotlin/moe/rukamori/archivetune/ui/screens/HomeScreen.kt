@@ -83,7 +83,7 @@ import moe.rukamori.archivetune.ui.component.MenuState
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
 
 private val HomeFeedMaxWidth = 1_200.dp
-private val HomeSectionSpacing = 28.dp
+private val HomeSectionSpacing = 14.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

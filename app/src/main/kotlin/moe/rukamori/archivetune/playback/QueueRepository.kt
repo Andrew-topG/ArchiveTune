@@ -35,9 +35,6 @@ import moe.rukamori.archivetune.extensions.metadata
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.extensions.toggleRepeatMode
 import moe.rukamori.archivetune.models.MediaMetadata
-import moe.rukamori.archivetune.together.ControlAction
-import moe.rukamori.archivetune.together.TogetherRole
-import moe.rukamori.archivetune.together.TogetherSessionState
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.isLocalMediaId
 import java.time.LocalDateTime
@@ -52,8 +49,7 @@ data class QueuePlaybackData(
 
 data class QueueExtraData(
     val title: String?, val liked: Boolean, val recommendations: QueueRecommendations,
-    val guest: Boolean, val loading: Boolean, val canControlPlayback: Boolean,
-    val currentSongIsLocal: Boolean,
+    val loading: Boolean, val currentSongIsLocal: Boolean,
 )
 
 data class QueueSnapshot(
@@ -120,11 +116,9 @@ class QueueRepository @Inject constructor(@ApplicationContext private val contex
             }
             val extra = combine(
                 player.queueTitle, player.currentSong, player.service.queueRecommendations,
-                player.service.togetherSessionState, player.service.infiniteQueueLoading,
-            ) { title, song, recommendations, together, loading ->
-                QueueExtraData(title, song?.song?.liked == true, recommendations,
-                    (together as? TogetherSessionState.Joined)?.role is TogetherRole.Guest, loading,
-                    together !is TogetherSessionState.Joined || together.role !is TogetherRole.Guest || together.roomState.settings.allowGuestsToControlPlayback,
+                player.service.infiniteQueueLoading,
+            ) { title, song, recommendations, loading ->
+                QueueExtraData(title, song?.song?.liked == true, recommendations, loading,
                     currentSongIsLocal = song?.song?.isLocal == true)
             }
             combine(playback, extra, context.dataStore.data) { data, details, preferences ->
@@ -149,12 +143,7 @@ class QueueRepository @Inject constructor(@ApplicationContext private val contex
     fun play(id: String): Boolean {
         val connection = connection.value ?: return false
         val window = window(id) ?: return false
-        val joined = connection.service.togetherSessionState.value as? TogetherSessionState.Joined
-        if (joined?.role is TogetherRole.Guest) {
-            if (!joined.roomState.settings.allowGuestsToControlPlayback) return false
-            if (window.firstPeriodIndex == connection.player.currentMediaItemIndex) connection.player.togglePlayPause()
-            else connection.service.requestTogetherControl(ControlAction.SeekToTrack(window.mediaItem.mediaId, 0L))
-        } else if (window.firstPeriodIndex == connection.player.currentMediaItemIndex) {
+        if (window.firstPeriodIndex == connection.player.currentMediaItemIndex) {
             connection.player.togglePlayPause()
         } else {
             connection.player.seekToDefaultPosition(window.firstPeriodIndex)

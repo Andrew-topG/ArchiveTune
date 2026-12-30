@@ -110,6 +110,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -388,8 +389,6 @@ private fun IconGallery(
                 IconStage(
                     icon = model.selectedIcon,
                     applyingIcon = applyingIcon,
-                    onOpenAuthorProfile = onOpenAuthorProfile,
-                    onOpenSource = onOpenSource,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
@@ -486,8 +485,6 @@ private fun IconGallery(
 private fun IconStage(
     icon: AppIconUiModel,
     applyingIcon: AppIconUiModel?,
-    onOpenAuthorProfile: (String) -> Unit,
-    onOpenSource: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -503,16 +500,16 @@ private fun IconStage(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 StageArtwork(
                     icon = icon,
                     isApplying = applyingIcon != null,
                 )
-                Spacer(modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.size(10.dp))
                 StageStatus(applyingIcon = applyingIcon)
-                Spacer(modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.size(8.dp))
                 AnimatedContent(
                     targetState = icon,
                     contentKey = AppIconUiModel::id,
@@ -528,11 +525,14 @@ private fun IconStage(
                     },
                     label = "stageDetails",
                 ) { currentIcon ->
-                    IconIdentity(
-                        icon = currentIcon,
-                        onOpenAuthorProfile = onOpenAuthorProfile,
-                        onOpenSource = onOpenSource,
-                        largeTitle = true,
+                    Text(
+                        text = appIconName(currentIcon),
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1262,7 +1262,13 @@ private fun IconArtwork(
                         Modifier
                     },
                 ).clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(
+                    if (icon.isDefault) {
+                        Color.White
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                ),
     ) {
         AsyncImage(
             model = icon.previewDrawableResId,
@@ -1623,8 +1629,8 @@ private const val MaximumLegacyTaskIconSize = 512
 private val GalleryMaxWidth = 840.dp
 private val TileMinWidth = 112.dp
 private val TileSpacing = 12.dp
-private val StageArtworkSize = 184.dp
-private val StageIconSize = 124.dp
+private val StageArtworkSize = 132.dp
+private val StageIconSize = 92.dp
 private val SheetArtworkSize = 168.dp
 private val SheetIconSize = 112.dp
 private val DefaultIconInset = 6.dp

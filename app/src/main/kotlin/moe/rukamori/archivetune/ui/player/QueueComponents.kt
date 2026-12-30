@@ -112,7 +112,7 @@ fun QueueHeader(
                         maxLines = if (showPlaybackControls) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            IconButton(onClick = { onAction(QueueAction.ToggleLock) }, enabled = !model.guest) {
+            IconButton(onClick = { onAction(QueueAction.ToggleLock) }) {
                 Icon(painterResource(if (model.locked) R.drawable.lock else R.drawable.lock_open),
                     stringResource(if (model.locked) R.string.queue_unlock else R.string.queue_lock))
             }
@@ -135,7 +135,6 @@ fun QueueHeader(
                     }
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(stringResource(R.string.clear), color = colors.error) },
-                        enabled = !model.guest,
                         onClick = { onAction(QueueAction.Clear) },
                         leadingIcon = { Icon(painterResource(R.drawable.delete), null, tint = colors.error) },
                     )
@@ -169,14 +168,12 @@ fun QueuePlaybackControls(
         ToggleButton(
             checked = model.shuffle,
             onCheckedChange = { onAction(QueueAction.ToggleShuffle) },
-            enabled = model.canControlPlayback,
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
             modifier = Modifier.weight(1f).height(56.dp),
         ) { Icon(painterResource(R.drawable.shuffle), shuffleDescription) }
         ToggleButton(
             checked = model.repeatMode != Player.REPEAT_MODE_OFF,
             onCheckedChange = { onAction(QueueAction.ToggleRepeat) },
-            enabled = model.canControlPlayback,
             shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
             modifier = Modifier.weight(1f).height(56.dp),
         ) {
@@ -185,7 +182,7 @@ fun QueuePlaybackControls(
         ToggleButton(
             checked = model.autoplay && model.autoplayAvailable,
             onCheckedChange = { onAction(QueueAction.ToggleAutoplay) },
-            enabled = model.autoplayAvailable && !model.guest,
+            enabled = model.autoplayAvailable,
             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
             modifier = Modifier.weight(1f).height(56.dp),
             colors = ToggleButtonDefaults.colors(checkedContainerColor = colors.primary, checkedContentColor = colors.onPrimary),
@@ -219,7 +216,6 @@ fun QueueRecommendationChips(model: QueueUiModel, onAction: (QueueAction) -> Uni
                     androidx.compose.material3.FilterChip(
                         selected = chip.selected,
                         onClick = click,
-                        enabled = !model.guest,
                         label = { Text(chip.title) },
                         shape = MaterialTheme.shapes.small,
                         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
@@ -312,38 +308,6 @@ fun QueueCollapsedContentV2(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val codec =
-                currentFormat.codecs
-                    .takeIf { it.isNotBlank() }
-                    ?: currentFormat.containerLabel()
-
-            val container = currentFormat.containerLabel()
-
-            val codecLabel =
-                if (container.isNotBlank() && !codec.equals(container, ignoreCase = true)) {
-                    "$codec ($container)"
-                } else {
-                    codec
-                }
-
-            val bitrate = currentFormat.formattedBitrate()
-
-            val extraText =
-                listOfNotNull(
-                    currentFormat.sourceName,
-                    currentFormat.formattedSampleRate(),
-                    currentFormat.formattedFileSize().takeIf { it.isNotBlank() },
-                ).joinToString(separator = " • ")
-
-            CodecInfoRow(
-                codec = codecLabel,
-                bitrate = bitrate,
-                fileSize = extraText,
-                textColor = textBackgroundColor.copy(alpha = 0.7f),
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -520,6 +484,38 @@ fun QueueCollapsedContentV2(
                 )
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val codec =
+                currentFormat.codecs
+                    .takeIf { it.isNotBlank() }
+                    ?: currentFormat.containerLabel()
+
+            val container = currentFormat.containerLabel()
+
+            val codecLabel =
+                if (container.isNotBlank() && !codec.equals(container, ignoreCase = true)) {
+                    "$codec ($container)"
+                } else {
+                    codec
+                }
+
+            val bitrate = currentFormat.formattedBitrate()
+
+            val extraText =
+                listOfNotNull(
+                    currentFormat.sourceName,
+                    currentFormat.formattedSampleRate(),
+                    currentFormat.formattedFileSize().takeIf { it.isNotBlank() },
+                ).joinToString(separator = " • ")
+
+            CodecInfoRow(
+                codec = codecLabel,
+                bitrate = bitrate,
+                fileSize = extraText,
+                textColor = textBackgroundColor.copy(alpha = 0.7f),
+            )
+        }
     }
 }
 
@@ -543,18 +539,6 @@ fun QueueCollapsedContentV3(
     val (enableHapticFeedback) = rememberPreference(EnableHapticFeedbackKey, true)
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val container = currentFormat.containerLabel()
-            val bitrate = currentFormat.autoRateDisplay()
-
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = "",
-                textColor = textBackgroundColor.copy(alpha = 0.5f),
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -672,6 +656,18 @@ fun QueueCollapsedContentV3(
                 )
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val container = currentFormat.containerLabel()
+            val bitrate = currentFormat.autoRateDisplay()
+
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = "",
+                textColor = textBackgroundColor.copy(alpha = 0.5f),
+            )
+        }
     }
 }
 
@@ -691,19 +687,6 @@ fun QueueCollapsedContentV1(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val container = currentFormat.containerLabel()
-            val bitrate = currentFormat.autoRateDisplay()
-            val fileSize = currentFormat.formattedFileSize()
-
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = fileSize,
-                textColor = textBackgroundColor.copy(alpha = 0.7f),
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -816,6 +799,19 @@ fun QueueCollapsedContentV1(
                 }
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val container = currentFormat.containerLabel()
+            val bitrate = currentFormat.autoRateDisplay()
+            val fileSize = currentFormat.formattedFileSize()
+
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = fileSize,
+                textColor = textBackgroundColor.copy(alpha = 0.7f),
+            )
+        }
     }
 }
 
@@ -838,19 +834,6 @@ fun QueueCollapsedContentV4(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val container = currentFormat.containerLabel()
-            val bitrate = currentFormat.autoRateDisplay()
-            val fileSize = currentFormat.formattedFileSize()
-
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = fileSize,
-                textColor = textBackgroundColor.copy(alpha = 0.6f),
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -978,6 +961,19 @@ fun QueueCollapsedContentV4(
                 }
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val container = currentFormat.containerLabel()
+            val bitrate = currentFormat.autoRateDisplay()
+            val fileSize = currentFormat.formattedFileSize()
+
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = fileSize,
+                textColor = textBackgroundColor.copy(alpha = 0.6f),
+            )
+        }
     }
 }
 
@@ -987,7 +983,6 @@ fun QueueCollapsedContentV7(
     onExpandQueue: () -> Unit,
     onShowLyrics: () -> Unit,
     onDeviceClick: () -> Unit,
-    onMusicTogetherClick: () -> Unit,
     device: ActiveOutputDevice,
     modifier: Modifier = Modifier,
 ) {
@@ -1029,21 +1024,6 @@ fun QueueCollapsedContentV7(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    Box(
-                        modifier =
-                            Modifier
-                                .height(24.dp)
-                                .width(1.dp)
-                                .background(textBackgroundColor.copy(alpha = 0.22f)),
-                    )
-                    IconButton(onClick = onMusicTogetherClick, modifier = Modifier.size(46.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.person),
-                            contentDescription = stringResource(R.string.music_together),
-                            tint = textBackgroundColor,
-                            modifier = Modifier.size(23.dp),
-                        )
-                    }
                 }
             }
             IconButton(onClick = onExpandQueue, modifier = Modifier.size(48.dp)) {
@@ -1080,19 +1060,6 @@ fun QueueCollapsedContentV8(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val container = currentFormat.containerLabel()
-            val bitrate = currentFormat.autoRateDisplay()
-            val fileSize = currentFormat.formattedFileSize()
-
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = fileSize,
-                textColor = textBackgroundColor.copy(alpha = 0.6f),
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -1222,6 +1189,19 @@ fun QueueCollapsedContentV8(
                 }
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val container = currentFormat.containerLabel()
+            val bitrate = currentFormat.autoRateDisplay()
+            val fileSize = currentFormat.formattedFileSize()
+
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = fileSize,
+                textColor = textBackgroundColor.copy(alpha = 0.6f),
+            )
+        }
     }
 }
 
@@ -1269,19 +1249,6 @@ fun QueueCollapsedContentV9(
                 ).padding(bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (showCodecOnPlayer && currentFormat != null) {
-            val container = currentFormat.containerLabel()
-            val bitrate = currentFormat.autoRateDisplay()
-            val fileSize = currentFormat.formattedFileSize()
-
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = fileSize,
-                textColor = textBackgroundColor.copy(alpha = 0.6f),
-            )
-        }
-
         if (sleepTimerEnabled) {
             Surface(
                 onClick = onSleepTimerClick,
@@ -1435,6 +1402,19 @@ fun QueueCollapsedContentV9(
                 }
             }
         }
+
+        if (showCodecOnPlayer && currentFormat != null) {
+            val container = currentFormat.containerLabel()
+            val bitrate = currentFormat.autoRateDisplay()
+            val fileSize = currentFormat.formattedFileSize()
+
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = fileSize,
+                textColor = textBackgroundColor.copy(alpha = 0.6f),
+            )
+        }
     }
 }
 
@@ -1447,7 +1427,6 @@ fun QueueCollapsedContentV10(
     shuffleModeEnabled: Boolean,
     repeatMode: Int,
     currentSongLiked: Boolean,
-    canControlPlayback: Boolean = true,
     onExpandQueue: () -> Unit,
     onShuffleClick: () -> Unit,
     onRepeatModeClick: () -> Unit,
@@ -1464,24 +1443,6 @@ fun QueueCollapsedContentV10(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (showCodecOnPlayer) {
-            val hasFormat = currentFormat != null
-            val container = if (hasFormat) currentFormat.containerLabel() else " "
-            val bitrate = currentFormat?.autoRateDisplay()
-            val codecAlpha by animateFloatAsState(
-                targetValue = if (hasFormat) 0.6f else 0f,
-                label = "V10CodecInfoAlpha",
-            )
-            CodecInfoRow(
-                codec = container,
-                bitrate = bitrate,
-                fileSize = "",
-                textColor = accent.copy(alpha = codecAlpha),
-                contentPadding = PaddingValues(start = 30.dp, end = 30.dp, top = 0.dp, bottom = 10.dp),
-                modifier = if (hasFormat) Modifier else Modifier.clearAndSetSemantics { },
-            )
-        }
-
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1507,7 +1468,6 @@ fun QueueCollapsedContentV10(
                 field = field,
                 checked = shuffleModeEnabled,
                 isToggle = true,
-                enabled = canControlPlayback,
                 iconResId = R.drawable.shuffle,
                 contentDescription = stringResource(if (shuffleModeEnabled) R.string.action_shuffle_on else R.string.action_shuffle_off),
             )
@@ -1518,7 +1478,6 @@ fun QueueCollapsedContentV10(
                 field = field,
                 checked = repeatMode != Player.REPEAT_MODE_OFF,
                 isToggle = true,
-                enabled = canControlPlayback,
                 iconResId = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat,
                 contentDescription =
                     stringResource(
@@ -1547,6 +1506,24 @@ fun QueueCollapsedContentV10(
                 isLast = true,
                 iconResId = R.drawable.library_add,
                 contentDescription = stringResource(R.string.add_to_playlist),
+            )
+        }
+
+        if (showCodecOnPlayer) {
+            val hasFormat = currentFormat != null
+            val container = if (hasFormat) currentFormat.containerLabel() else " "
+            val bitrate = currentFormat?.autoRateDisplay()
+            val codecAlpha by animateFloatAsState(
+                targetValue = if (hasFormat) 0.6f else 0f,
+                label = "V10CodecInfoAlpha",
+            )
+            CodecInfoRow(
+                codec = container,
+                bitrate = bitrate,
+                fileSize = "",
+                textColor = accent.copy(alpha = codecAlpha),
+                contentPadding = PaddingValues(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 0.dp),
+                modifier = if (hasFormat) Modifier else Modifier.clearAndSetSemantics { },
             )
         }
     }

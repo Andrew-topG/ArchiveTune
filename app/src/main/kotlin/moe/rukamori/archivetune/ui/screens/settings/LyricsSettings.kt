@@ -72,6 +72,7 @@ import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.DefaultLyricsSyncOffsetMode
+import moe.rukamori.archivetune.constants.LyricsAnimationEnabledKey
 import moe.rukamori.archivetune.constants.LyricsClickKey
 import moe.rukamori.archivetune.constants.LyricsGlobalSyncOffsetKey
 import moe.rukamori.archivetune.constants.LyricsLineBlurKey
@@ -161,6 +162,8 @@ fun LyricsSettings(
     val (lyricsTextSize, onLyricsTextSizeChange) = rememberPreference(LyricsTextSizeKey, defaultValue = 26f)
     val (lyricsLineSpacing, onLyricsLineSpacingChange) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
     val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(LyricsModeKey, defaultValue = LyricsMode.ENHANCED)
+    val (lyricsAnimationEnabled, onLyricsAnimationEnabledChange) =
+        rememberPreference(LyricsAnimationEnabledKey, defaultValue = true)
     val (lyricsSyncOffsetMode, onLyricsSyncOffsetModeChange) =
         rememberEnumPreference(LyricsSyncOffsetModeKey, defaultValue = DefaultLyricsSyncOffsetMode)
     val (lyricsGlobalSyncOffset, onLyricsGlobalSyncOffsetChange) = rememberPreference(LyricsGlobalSyncOffsetKey, defaultValue = 0)
@@ -399,14 +402,20 @@ fun LyricsSettings(
             }
 
             item {
-                val animationSettingsEnabled = lyricsMode == LyricsMode.V2
+                SwitchPreference(
+                    title = { Text(stringResource(R.string.lyrics_animation_enabled)) },
+                    description = stringResource(R.string.lyrics_animation_enabled_desc),
+                    icon = { Icon(painterResource(R.drawable.animation), null) },
+                    checked = lyricsAnimationEnabled,
+                    onCheckedChange = onLyricsAnimationEnabledChange,
+                )
+            }
 
+            item {
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.lyrics_animation_style)) },
-                    description = if (animationSettingsEnabled) null else stringResource(R.string.lyrics_animation_style_v2_only),
                     icon = { Icon(painterResource(R.drawable.animation), null) },
                     onClick = { navController.navigate("settings/appearance/lyrics_animations") },
-                    isEnabled = animationSettingsEnabled,
                 )
             }
 

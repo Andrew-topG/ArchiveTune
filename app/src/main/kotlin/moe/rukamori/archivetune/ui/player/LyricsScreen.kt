@@ -790,6 +790,39 @@ fun LyricsScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
+                                .clickable {
+                                    val songUrl = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
+                                    val shareIntent =
+                                        android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(android.content.Intent.EXTRA_TEXT, songUrl)
+                                        }
+                                    context.startActivity(
+                                        android.content.Intent.createChooser(
+                                            shareIntent,
+                                            context.getString(R.string.share_song_link),
+                                        ),
+                                    )
+                                    showShareDialog = false
+                                }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.link),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.share_song_link),
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
                                 .padding(top = 8.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
@@ -1351,10 +1384,6 @@ private fun AppleMusicControls(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppleMusicLyricsToggle(
-                foregroundColor = foregroundColor,
-                onClick = onLyricsClick,
-            )
             if (onQueueClick != null) {
                 AppleMusicTransportButton(
                     iconRes = R.drawable.queue_music,
@@ -1365,6 +1394,10 @@ private fun AppleMusicControls(
                     onClick = onQueueClick,
                 )
             }
+            AppleMusicLyricsToggle(
+                foregroundColor = foregroundColor,
+                onClick = onLyricsClick,
+            )
         }
     }
 }

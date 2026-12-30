@@ -242,7 +242,7 @@ internal fun QueueFooter(
     val sleepTimerEnabled = chrome.sleepTimerEnabled
     val sleepTimerTimeLeft = chrome.sleepTimerTimeLeft
     val playerDesignStyle by rememberEnumPreference(key = PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
-    val (showCodecOnPlayer) = rememberPreference(ShowCodecOnPlayerKey, false)
+    val (showCodecOnPlayer) = rememberPreference(ShowCodecOnPlayerKey, true)
 
     Box(
         modifier = modifier
@@ -451,10 +451,6 @@ internal fun QueueFooter(
                     onDeviceClick = {
                         SystemMediaControlResolver.openMediaOutputSwitcher(context)
                     },
-                    onMusicTogetherClick = {
-                        playerBottomSheetState.collapseSoft()
-                        navController.navigate("settings/music_together")
-                    },
                     device = audioDevice,
                 )
             }
@@ -491,17 +487,6 @@ internal fun QueueFooter(
             }
 
             PlayerDesignStyle.V10 -> {
-                val canControlPlayback by remember(viewModel) {
-                    viewModel.state
-                        .map { screen ->
-                            when (screen) {
-                                is QueueScreenState.Success -> screen.model.canControlPlayback
-                                is QueueScreenState.Error -> screen.previous?.canControlPlayback ?: true
-                                else -> true
-                            }
-                        }
-                        .distinctUntilChanged()
-                }.collectAsStateWithLifecycle(initialValue = true)
                 val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
                 val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
                 val currentSongLiked = currentSong?.song?.liked == true
@@ -513,7 +498,6 @@ internal fun QueueFooter(
                     shuffleModeEnabled = shuffleModeEnabled,
                     repeatMode = repeatMode,
                     currentSongLiked = currentSongLiked,
-                    canControlPlayback = canControlPlayback,
                     onExpandQueue = onExpandQueue,
                     onShuffleClick = { viewModel.onAction(QueueAction.ToggleShuffle) },
                     onRepeatModeClick = { viewModel.onAction(QueueAction.ToggleRepeat) },

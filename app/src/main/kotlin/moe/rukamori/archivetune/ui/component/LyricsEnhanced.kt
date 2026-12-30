@@ -176,6 +176,7 @@ fun LyricsEnhanced(
     val lyricsClick = preferences?.clickEnabled ?: true
     val lyricsTextSize = preferences?.textSizeSp ?: 26f
     val lyricsLineBlurPreference = preferences?.lineBlurEnabled ?: true
+    val lyricsAnimationEnabled = preferences?.animationEnabled ?: true
 
     val lyricsFontFamily = rememberArchiveTuneLyricsFontFamily()
 
@@ -377,7 +378,7 @@ fun LyricsEnhanced(
             letterSpacing = 0.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = lyricsFontFamily ?: lyricsBaseTextStyle.fontFamily,
-            textMotion = TextMotion.Animated,
+            textMotion = if (lyricsAnimationEnabled) TextMotion.Animated else TextMotion.Static,
         )
     val accompanimentTextStyle = normalTextStyle.copy(fontSize = (lyricsTextSize * 0.6f).sp)
     val translationTextStyle = normalTextStyle.copy(fontSize = (lyricsTextSize * 0.55f).sp)
@@ -613,7 +614,12 @@ fun LyricsEnhanced(
                                 anchor = lyricsViewportAnchor,
                                 keepAliveZone = 72.dp,
                                 itemSpacing = EnhancedLyricsItemSpacing + singerLaneHeight,
-                                scrollAnimationSpec = LyricsScrollAnimationSpec,
+                                scrollAnimationSpec =
+                                    if (lyricsAnimationEnabled) {
+                                        LyricsScrollAnimationSpec
+                                    } else {
+                                        androidx.compose.animation.core.snap()
+                                    },
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -633,7 +639,7 @@ fun LyricsEnhanced(
                                 cue = singerCue,
                                 hazeState = backdropHazeState,
                                 contentColor = textColor,
-                                isPlaying = isPlaying,
+                                isPlaying = isPlaying && lyricsAnimationEnabled,
                                 bubbleBottomProvider = { singerBubbleBottomPx },
                                 modifier =
                                     Modifier

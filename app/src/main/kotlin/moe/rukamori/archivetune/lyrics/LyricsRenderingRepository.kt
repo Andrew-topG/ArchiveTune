@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import moe.rukamori.archivetune.constants.LyricsAnimationEnabledKey
 import moe.rukamori.archivetune.constants.LyricsClickKey
 import moe.rukamori.archivetune.constants.LyricsLineBlurKey
 import moe.rukamori.archivetune.constants.LyricsLineSpacingKey
@@ -67,6 +68,7 @@ class LyricsRenderingRepository
                         v2GlowFactor = values[LyricsV2GlowFactorKey] ?: 1f,
                         v2FillTransitionWidthDp = values[LyricsV2FillTransitionWidthKey] ?: 8f,
                         v2LrcBounceEnabled = values[LyricsV2LrcBounceEnabledKey] ?: true,
+                        animationEnabled = values[LyricsAnimationEnabledKey] ?: true,
                         romanization =
                             LyricsRomanizationPreferences(
                                 romanizeJapanese = values[LyricsRomanizeJapaneseKey] ?: true,

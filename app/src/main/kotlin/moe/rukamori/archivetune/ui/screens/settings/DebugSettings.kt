@@ -55,13 +55,13 @@ fun DebugSettings(navController: NavController) {
     val (showNerdStats, onShowNerdStatsChange) =
         rememberPreference(
             key = DevShowNerdStatsKey,
-            defaultValue = false,
+            defaultValue = true,
         )
 
     val (showCodecOnPlayer, onShowCodecOnPlayerChange) =
         rememberPreference(
             key = ShowCodecOnPlayerKey,
-            defaultValue = false,
+            defaultValue = true,
         )
 
     val playerConnection = LocalPlayerConnection.current

@@ -153,31 +153,29 @@ class QueueViewModel @Inject constructor(
             }
             is QueueAction.Select -> select(action.id)
             is QueueAction.Menu -> edit.metadata(action.id)?.let {
-                emit(QueueEvent.Menu(action.id, it, !model.guest && edit.canPlayNext(action.id)))
+                emit(QueueEvent.Menu(action.id, it, edit.canPlayNext(action.id)))
             }
-            is QueueAction.PlayNext -> if (!model.guest) edit.playNext(action.id)
-            is QueueAction.Remove -> if (!model.guest) remove(setOf(action.id))
-            is QueueAction.SelectChip -> if (!model.guest) edit.chip(action.id)
-            QueueAction.ToggleShuffle -> if (model.canControlPlayback) edit.shuffle()
-            QueueAction.ToggleRepeat -> if (model.canControlPlayback) edit.repeat()
+            is QueueAction.PlayNext -> edit.playNext(action.id)
+            is QueueAction.Remove -> remove(setOf(action.id))
+            is QueueAction.SelectChip -> edit.chip(action.id)
+            QueueAction.ToggleShuffle -> edit.shuffle()
+            QueueAction.ToggleRepeat -> edit.repeat()
             QueueAction.ToggleLike -> edit.like()
-            QueueAction.ToggleLock -> preference(QueueAction.ToggleLock) { if (!model.guest) edit.lock(!model.locked) }
-            QueueAction.ToggleAutoplay -> preference(QueueAction.ToggleAutoplay) { if (!model.guest && model.autoplayAvailable) edit.autoplay(!model.autoplay) }
+            QueueAction.ToggleLock -> preference(QueueAction.ToggleLock) { edit.lock(!model.locked) }
+            QueueAction.ToggleAutoplay -> preference(QueueAction.ToggleAutoplay) { if (model.autoplayAvailable) edit.autoplay(!model.autoplay) }
             QueueAction.ToggleOverflow -> { overflow = !overflow; publish() }
             QueueAction.Clear -> {
                 overflow = false
-                if (!model.guest) {
-                    edit.clearContinuation()
-                    remove(model.entries.values.filterNot { it.current }.mapTo(mutableSetOf()) { it.id })
-                    preference(QueueAction.ToggleAutoplay, replace = true) { edit.autoplay(false) }
-                }
+                edit.clearContinuation()
+                remove(model.entries.values.filterNot { it.current }.mapTo(mutableSetOf()) { it.id })
+                preference(QueueAction.ToggleAutoplay, replace = true) { edit.autoplay(false) }
             }
             QueueAction.ClearSelection -> { selected = emptySet(); publish() }
             QueueAction.SelectAll -> {
                 selected = if (selected.size == model.entries.values.size) emptySet() else model.entries.values.mapTo(mutableSetOf()) { it.id }
                 publish()
             }
-            QueueAction.RemoveSelection -> if (!model.guest) remove(selected)
+            QueueAction.RemoveSelection -> remove(selected)
             QueueAction.AddToPlaylist -> { playlist = true; overflow = false; publish() }
             QueueAction.NewPlaylist -> { createPlaylist = true; playlistName = model.title.orEmpty(); overflow = false; publish() }
             QueueAction.DismissPlaylist -> { playlist = false; createPlaylist = false; publish() }

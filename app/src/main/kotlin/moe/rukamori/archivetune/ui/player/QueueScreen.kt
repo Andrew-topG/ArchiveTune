@@ -362,7 +362,7 @@ private fun QueueSongRow(
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(if (controls.playing) R.drawable.play else R.drawable.pause), null, Modifier.size(16.dp))
-                    Text(stringResource(if (controls.playing) R.string.playing_desc else R.string.together_playback_paused),
+                    Text(stringResource(if (controls.playing) R.string.playing_desc else R.string.playback_paused),
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 4.dp))
                 }
@@ -451,7 +451,7 @@ private fun QueueSelectionToolbar(model: QueueUiModel, onAction: (QueueAction) -
             IconButton(onClick = { onAction(QueueAction.NewPlaylist) }) {
                 Icon(painterResource(R.drawable.queue_music), stringResource(R.string.create_playlist))
             }
-            IconButton(onClick = { onAction(QueueAction.RemoveSelection) }, enabled = !model.guest) {
+            IconButton(onClick = { onAction(QueueAction.RemoveSelection) }) {
                 Icon(painterResource(R.drawable.delete), stringResource(R.string.delete))
             }
         }

@@ -44,7 +44,7 @@ class CanvasSettingsRepository @Inject constructor(
             enabled = preferences[ArchiveTuneCanvasKey] ?: false,
             source = CanvasSource.fromPreference(preferences[CanvasSourceKey]),
             wifiOnly = preferences[CanvasWifiOnlyKey] ?: false,
-            cacheLimitMb = (preferences[MaxCanvasCacheSizeKey] ?: 256).coerceAtLeast(-1),
+            cacheLimitMb = (preferences[MaxCanvasCacheSizeKey] ?: 128).coerceAtLeast(-1),
             lowDataMode = preferences[LowDataModeKey] ?: false,
         )
     }.distinctUntilChanged()

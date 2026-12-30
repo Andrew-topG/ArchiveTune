@@ -276,15 +276,6 @@ val LocalSongsSortTypeKey = stringKey("local_songs_sort_type")
 val LocalSongsSortDescendingKey = booleanKey("local_songs_sort_descending")
 val LocalSongsAutoScanKey = booleanKey("local_songs_auto_scan")
 
-val TogetherDisplayNameKey = stringKey("together_display_name")
-val TogetherClientIdKey = stringKey("together_client_id")
-val TogetherDefaultPortKey = intKey("together_default_port")
-val TogetherAllowGuestsToAddTracksKey = booleanKey("together_allow_guests_add_tracks")
-val TogetherAllowGuestsToControlPlaybackKey = booleanKey("together_allow_guests_control_playback")
-val TogetherRequireHostApprovalToJoinKey = booleanKey("together_require_host_approval_to_join")
-val TogetherLastJoinLinkKey = stringKey("together_last_join_link")
-val TogetherWelcomeShownKey = booleanKey("together_welcome_shown")
-
 // ListenBrainz scrobbling
 val ListenBrainzEnabledKey = booleanKey("listenbrainz_enabled")
 val ListenBrainzTokenKey = stringKey("listenbrainz_token")
@@ -789,6 +780,7 @@ val PlayerCustomBlurKey = floatKey("playerCustomBlur")
 val PlayerCustomContrastKey = floatKey("playerCustomContrast")
 val PlayerCustomBrightnessKey = floatKey("playerCustomBrightness")
 
+val LyricsAnimationEnabledKey = booleanKey("lyricsAnimationEnabled")
 val LyricsAnimationStyleKey = stringKey("lyricsAnimationStyle")
 
 enum class LyricsAnimationStyle {
@@ -1012,9 +1004,6 @@ val GitHubReleasesEtagKey = stringKey("github_releases_etag")
 val GitHubReleasesJsonKey = stringKey("github_releases_json")
 val GitHubReleasesLastCheckedAtKey = longKey("github_releases_last_checked_at")
 val GitHubReleasesFingerprintKey = stringKey("github_releases_fingerprint")
-
-val TogetherOnlineEndpointCacheKey = stringKey("together_online_endpoint_cache")
-val TogetherOnlineEndpointLastCheckedAtKey = longKey("together_online_endpoint_last_checked_at")
 
 val RedownloadOnRestoreKey = booleanKey("redownloadOnRestore")
 
