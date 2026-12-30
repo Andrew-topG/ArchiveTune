@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -467,17 +468,6 @@ fun PlayerMenu(
                         },
                     ),
                 )
-                add(
-                    MenuAction(
-                        label = stringResource(R.string.music_together),
-                        icon = R.drawable.fire,
-                        onClick = {
-                            onDismiss()
-                            playerBottomSheetState.collapseSoft()
-                            navController.navigate("settings/music_together")
-                        },
-                    ),
-                )
             }
             if (isQueueTrigger != true) {
                 add(
@@ -684,8 +674,8 @@ private fun PlayerVolumeCard(
                 .menuEntrance(),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 4.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -694,6 +684,7 @@ private fun PlayerVolumeCard(
             ) {
                 MenuRowIcon(
                     icon = if (isMuted) R.drawable.volume_off else R.drawable.volume_up,
+                    modifier = Modifier.size(32.dp),
                     tone = if (isMuted) MenuRowTone.Neutral else MenuRowTone.Active,
                 )
 
@@ -713,7 +704,7 @@ private fun PlayerVolumeCard(
             VolumeSliderL(
                 value = safeVolume,
                 onValueChange = onVolumeChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(34.dp),
             )
         }
     }

@@ -19,39 +19,29 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.*
 import moe.rukamori.archivetune.innertube.YouTube
-import moe.rukamori.archivetune.settings.AppLanguageOption
 import moe.rukamori.archivetune.ui.component.EditTextPreference
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.ListPreference
-import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
-import moe.rukamori.archivetune.viewmodels.AppLanguageSettingsState
-import moe.rukamori.archivetune.viewmodels.ContentSettingsViewModel
 import java.util.Locale
 
 @Composable
 fun ContentSettings(
     navController: NavController,
-    viewModel: ContentSettingsViewModel = hiltViewModel(),
 ) {
-    val appLanguageState by viewModel.appLanguageState.collectAsStateWithLifecycle()
     val (contentLanguage, onContentLanguageChange) = rememberPreference(key = ContentLanguageKey, defaultValue = "system")
     val (contentCountry, onContentCountryChange) = rememberPreference(key = ContentCountryKey, defaultValue = "system")
     val (playlistSuggestionSource, onPlaylistSuggestionSourceChange) =
@@ -164,15 +154,6 @@ fun ContentSettings(
             }
         }
 
-        AppLanguagePreferences(
-            state = appLanguageState,
-            onUseSystemLanguageChange = viewModel::setUseSystemLanguage,
-            onLanguageSelected = viewModel::setAppLanguage,
-            onOpenSelector = viewModel::openAppLanguageSelector,
-            onDismissSelector = viewModel::dismissAppLanguageSelector,
-            onReload = viewModel::loadAppLanguageSettings,
-        )
-
         PreferenceGroup(title = stringResource(R.string.misc)) {
             item {
                 EditTextPreference(
@@ -218,67 +199,3 @@ fun ContentSettings(
         },
     )
 }
-
-@Composable
-private fun AppLanguagePreferences(
-    state: AppLanguageSettingsState,
-    onUseSystemLanguageChange: (Boolean) -> Unit,
-    onLanguageSelected: (AppLanguageOption) -> Unit,
-    onOpenSelector: () -> Unit,
-    onDismissSelector: () -> Unit,
-    onReload: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    PreferenceGroup(title = stringResource(R.string.app_language)) {
-        when (state) {
-            AppLanguageSettingsState.Loading -> item {
-                PreferenceEntry(
-                    title = { Text(stringResource(R.string.app_language)) },
-                    description = stringResource(R.string.loading),
-                    icon = { Icon(painterResource(R.drawable.language), null) },
-                    isEnabled = false,
-                )
-            }
-
-            AppLanguageSettingsState.Empty -> Unit
-
-            is AppLanguageSettingsState.Error -> item {
-                PreferenceEntry(
-                    title = { Text(stringResource(R.string.app_language)) },
-                    description = stringResource(state.messageResId),
-                    icon = { Icon(painterResource(R.drawable.language), null) },
-                    onClick = onReload,
-                )
-            }
-
-            is AppLanguageSettingsState.Success -> {
-                val model = state.model
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.use_system_language)) },
-                        icon = { Icon(painterResource(R.drawable.language), null) },
-                        checked = model.useSystemLanguage,
-                        onCheckedChange = onUseSystemLanguageChange,
-                        isEnabled = !model.saving,
-                    )
-                }
-                item(visible = !model.useSystemLanguage) {
-                    ListPreference(
-                        title = { Text(stringResource(R.string.language_label)) },
-                        icon = { Icon(painterResource(R.drawable.language), null) },
-                        selectedValue = model.selectedLanguage,
-                        values = model.languages,
-                        valueText = { it.name },
-                        showBottomSheet = model.selectorVisible,
-                        sheetState = sheetState,
-                        onOpen = onOpenSelector,
-                        onDismiss = onDismissSelector,
-                        onValueSelected = onLanguageSelected,
-                        isEnabled = !model.saving,
-                    )
-                }
-            }
-        }
-    }
-}
-

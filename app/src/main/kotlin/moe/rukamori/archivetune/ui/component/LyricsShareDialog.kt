@@ -1303,6 +1303,15 @@ private fun LyricsShareAdjustPane(
             enabled = enabled,
             onCheckedChange = { onOptionsChange(options.copy(showArtwork = it)) },
         )
+        LyricsShareCoverToggleRow(
+            checked = options.showWatermark,
+            enabled = enabled,
+            title = stringResource(R.string.lyrics_share_show_watermark),
+            description = stringResource(R.string.lyrics_share_show_watermark_desc),
+            checkedIconRes = R.drawable.app_icon_small,
+            uncheckedIconRes = R.drawable.hide_image,
+            onCheckedChange = { onOptionsChange(options.copy(showWatermark = it)) },
+        )
     }
 }
 
@@ -1371,6 +1380,10 @@ private fun LyricsShareSliderRow(
 private fun LyricsShareCoverToggleRow(
     checked: Boolean,
     enabled: Boolean,
+    title: String = "",
+    description: String = "",
+    checkedIconRes: Int = R.drawable.image,
+    uncheckedIconRes: Int = R.drawable.hide_image,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1393,15 +1406,15 @@ private fun LyricsShareCoverToggleRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LyricsShareRowIcon(iconRes = if (checked) R.drawable.image else R.drawable.hide_image)
+        LyricsShareRowIcon(iconRes = if (checked) checkedIconRes else uncheckedIconRes)
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.lyrics_share_show_cover),
+                text = title.ifBlank { stringResource(R.string.lyrics_share_show_cover) },
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.onSurface,
             )
             Text(
-                text = stringResource(R.string.lyrics_share_show_cover_desc),
+                text = description.ifBlank { stringResource(R.string.lyrics_share_show_cover_desc) },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),

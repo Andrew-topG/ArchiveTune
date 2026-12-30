@@ -70,12 +70,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
@@ -130,6 +132,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -180,6 +183,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import androidx.window.core.layout.WindowSizeClass
+import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -237,6 +241,7 @@ import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.SYSTEM_DEFAULT
 import moe.rukamori.archivetune.constants.SearchSource
 import moe.rukamori.archivetune.constants.SearchSourceKey
+import moe.rukamori.archivetune.constants.SpotifyAccountAvatarUrlKey
 import moe.rukamori.archivetune.constants.StopMusicOnTaskClearKey
 import moe.rukamori.archivetune.constants.UseSystemFontKey
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -363,7 +368,6 @@ class MainActivity : ComponentActivity() {
     private var pendingAodModeJob: Job? = null
     private var aodModeLaunchRequestCount by mutableIntStateOf(0)
     private var isAodScreenOffReceiverRegistered = false
-    private var pendingTogetherJoinLink: String? = null
     private var pendingBackupRestoreUri by mutableStateOf<Uri?>(null)
     private var appLocaleInitialized by mutableStateOf(false)
 
@@ -397,7 +401,6 @@ class MainActivity : ComponentActivity() {
                     playPendingDeepLinkQueueIfReady()
                     playPendingVoiceSearchIfReady()
                     openPendingAodModeIfReady()
-                    joinPendingTogetherIfReady()
                 }
             }
 
@@ -475,23 +478,6 @@ class MainActivity : ComponentActivity() {
                     aodModeLaunchRequestCount++
                 }
             }
-    }
-
-    private fun joinPendingTogetherIfReady() {
-        val pending = pendingTogetherJoinLink ?: return
-        val connection = playerConnection ?: return
-        pendingTogetherJoinLink = null
-        lifecycleScope.launch(Dispatchers.IO) {
-            val displayName =
-                runCatching { dataStore.data.first()[moe.rukamori.archivetune.constants.TogetherDisplayNameKey] }
-                    .getOrNull()
-                    ?.trim()
-                    .orEmpty()
-                    .ifBlank { Build.MODEL ?: getString(R.string.app_name) }
-            withContext(Dispatchers.Main) {
-                connection.service.joinTogether(pending, displayName)
-            }
-        }
     }
 
     private fun hasRestorablePlayback(connection: PlayerConnection): Boolean =
@@ -879,9 +865,6 @@ class MainActivity : ComponentActivity() {
                     val coroutineScope = rememberCoroutineScope()
                     val homeViewModel: HomeViewModel = hiltViewModel()
                     val networkBannerViewModel: NetworkBannerViewModel = hiltViewModel()
-                    val mainMenuViewModel: MainMenuViewModel = hiltViewModel()
-                    val topAppBarOverflowExpanded by mainMenuViewModel.expanded.collectAsStateWithLifecycle()
-                    val menuHazeState = rememberHazeState()
                     val floatingBarsHazeState = rememberHazeState()
                     val navigationBarBackgroundStyle by rememberEnumPreference(
                         key = NavigationBarBackgroundStyleKey,
@@ -891,14 +874,6 @@ class MainActivity : ComponentActivity() {
                         key = NavigationBarModeKey,
                         defaultValue = NavigationBarMode.CONNECTED,
                     )
-                    val menuLifecycleOwner = LocalLifecycleOwner.current
-                    LaunchedEffect(mainMenuViewModel, navController, menuLifecycleOwner) {
-                        menuLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                            mainMenuViewModel.destinations.collect { destination ->
-                                navController.navigate(destination.route) { launchSingleTop = true }
-                            }
-                        }
-                    }
                     val allLocalItems by homeViewModel.allLocalItems.collectAsState()
                     val allYtItems by homeViewModel.allYtItems.collectAsState()
                     val networkBannerState by networkBannerViewModel.bannerState.collectAsStateWithLifecycle()
@@ -906,7 +881,6 @@ class MainActivity : ComponentActivity() {
                     val visibleBackStackEntries by navController.visibleEntries.collectAsStateWithLifecycle()
                     val (previousTab) = rememberSaveable { mutableStateOf("home") }
                     val currentRoute = navBackStackEntry?.destination?.route
-                    val menuHazeSourceModifier = Modifier.hazeSource(menuHazeState)
                     val floatingBarsHazeSourceModifier = Modifier.hazeSource(floatingBarsHazeState)
                     val isYearInMusicScreen = currentRoute?.startsWith("year_in_music") == true
                     val isYearInMusicStory = if (isYearInMusicScreen) {
@@ -1048,10 +1022,6 @@ class MainActivity : ComponentActivity() {
                             homeOverflowMenuExpanded = false
                         }
                     }
-                    LaunchedEffect(currentRoute) {
-                        mainMenuViewModel.dismiss()
-                    }
-
                     val playerBackground by rememberEnumPreference(
                         key = PlayerBackgroundStyleKey,
                         defaultValue = PlayerBackgroundStyle.DEFAULT,
@@ -1749,21 +1719,20 @@ class MainActivity : ComponentActivity() {
                                                         TopAppBarBrand()
                                                     },
                                                     actions = {
-                                                        Box {
-                                                            TranslucentTopAppBarIconButton(
-                                                                onClick = mainMenuViewModel::toggle,
-                                                            ) {
-                                                                Icon(
-                                                                    painter = painterResource(R.drawable.more_horiz),
-                                                                    contentDescription = stringResource(R.string.more_options),
-                                                                )
-                                                            }
-                                                            TopAppBarOverflowMenu(
-                                                                expanded = topAppBarOverflowExpanded,
-                                                                hazeState = menuHazeState,
-                                                                pureBlack = pureBlack,
-                                                                onDismissRequest = mainMenuViewModel::dismiss,
-                                                                onSelect = mainMenuViewModel::select,
+                                                        TranslucentTopAppBarIconButton(
+                                                            onClick = { navController.navigate("history") },
+                                                        ) {
+                                                            Icon(
+                                                                painter = painterResource(R.drawable.history),
+                                                                contentDescription = stringResource(R.string.history),
+                                                            )
+                                                        }
+                                                        TranslucentTopAppBarIconButton(
+                                                            onClick = { navController.navigate("settings") },
+                                                        ) {
+                                                            Icon(
+                                                                painter = painterResource(R.drawable.settings),
+                                                                contentDescription = stringResource(R.string.settings),
                                                             )
                                                         }
                                                     },
@@ -2235,14 +2204,11 @@ class MainActivity : ComponentActivity() {
                                                     onMusicRecognitionClick = {
                                                         navController.navigate(MusicRecognitionRoute)
                                                     },
-                                                    onMusicTogetherClick = {
-                                                        navController.navigate("settings/music_together")
-                                                    },
                                                 )
                                             }
                                         }
                                     },
-                                    modifier = Modifier.fillMaxSize().then(menuHazeSourceModifier),
+                                    modifier = Modifier.fillMaxSize(),
                                 ) {
                                     var transitionDirection =
                                         AnimatedContentTransitionScope.SlideDirection.Left
@@ -2628,14 +2594,6 @@ class MainActivity : ComponentActivity() {
         if (!uri.isHierarchical) return
         val coroutineScope = lifecycleScope
 
-        val authority = uri.authority?.lowercase()
-        if (uri.scheme.equals("archivetune", ignoreCase = true) && authority == "together") {
-            pendingTogetherJoinLink = uri.toString()
-            startMusicServiceSafely()
-            joinPendingTogetherIfReady()
-            return
-        }
-
         when (val path = uri.pathSegments.firstOrNull()) {
             "playlist" -> {
                 uri.getQueryParameter("list")?.let { playlistId ->
@@ -2965,7 +2923,6 @@ private fun HomeOverflowFab(
     onExpandedChange: (Boolean) -> Unit,
     onShuffleClick: () -> Unit,
     onMusicRecognitionClick: () -> Unit,
-    onMusicTogetherClick: () -> Unit,
 ) {
     BackHandler(expanded) { onExpandedChange(false) }
     val moreLabel = stringResource(R.string.more)
@@ -2975,29 +2932,52 @@ private fun HomeOverflowFab(
     FloatingActionButtonMenu(
         expanded = expanded,
         button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = onExpandedChange,
-                modifier =
-                    Modifier.semantics {
-                        traversalIndex = -1f
-                        stateDescription = stateLabel
-                        contentDescription = moreLabel
-                    },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val icon by remember {
-                    derivedStateOf { if (checkedProgress > 0.5f) R.drawable.close else R.drawable.more_horiz }
-                }
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    modifier =
-                        with(ToggleFloatingActionButtonDefaults) {
-                            Modifier
-                                .animateIcon({ checkedProgress })
-                                .graphicsLayer { rotationZ = checkedProgress * HomeOverflowFabIconRotation }
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                    exit = fadeOut() + scaleOut(targetScale = 0.8f),
+                ) {
+                    FloatingActionButton(
+                        onClick = {
+                            onExpandedChange(false)
+                            onShuffleClick()
                         },
-                )
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.shuffle),
+                            contentDescription = stringResource(R.string.shuffle),
+                        )
+                    }
+                }
+                ToggleFloatingActionButton(
+                    checked = expanded,
+                    onCheckedChange = onExpandedChange,
+                    modifier =
+                        Modifier.semantics {
+                            traversalIndex = -1f
+                            stateDescription = stateLabel
+                            contentDescription = moreLabel
+                        },
+                ) {
+                    val icon by remember {
+                        derivedStateOf { if (checkedProgress > 0.5f) R.drawable.close else R.drawable.more_horiz }
+                    }
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier =
+                            with(ToggleFloatingActionButtonDefaults) {
+                                Modifier
+                                    .animateIcon({ checkedProgress })
+                                    .graphicsLayer { rotationZ = checkedProgress * HomeOverflowFabIconRotation }
+                            },
+                    )
+                }
             }
         },
     ) {
@@ -3009,22 +2989,6 @@ private fun HomeOverflowFab(
             icon = { Icon(painterResource(R.drawable.mic), contentDescription = null) },
             text = { Text(stringResource(R.string.music_recognition)) },
         )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                onExpandedChange(false)
-                onMusicTogetherClick()
-            },
-            icon = { Icon(painterResource(R.drawable.multi_user), contentDescription = null) },
-            text = { Text(stringResource(R.string.music_together)) },
-        )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                onExpandedChange(false)
-                onShuffleClick()
-            },
-            icon = { Icon(painterResource(R.drawable.shuffle), contentDescription = null) },
-            text = { Text(stringResource(R.string.shuffle)) },
-        )
     }
 }
 
@@ -3033,34 +2997,10 @@ private const val TopAppBarIconButtonContainerAlpha = 0.48f
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TopAppBarBrand() {
-    val playerConnection = LocalPlayerConnection.current
-    val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value == true
-    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
-    val morphProgress by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "brandBadgeMorph",
-    )
-    val badgeColor by animateColorAsState(
-        targetValue =
-            if (isPlaying) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "brandBadgeColor",
-    )
-    val badgeContentColor by animateColorAsState(
-        targetValue =
-            if (isPlaying) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "brandBadgeContentColor",
-    )
+    val (avatarUrl) = rememberPreference(SpotifyAccountAvatarUrlKey, defaultValue = "")
+    var avatarFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(avatarUrl) { avatarFailed = false }
+    val showAvatar = avatarUrl.isNotBlank() && !avatarFailed
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -3072,15 +3012,29 @@ private fun TopAppBarBrand() {
             modifier =
                 Modifier
                     .size(40.dp)
-                    .clip(EditorialMorphShape(morph, morphProgress))
-                    .background(badgeColor),
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.about_appbar),
-                contentDescription = null,
-                tint = badgeContentColor,
-                modifier = Modifier.size(26.dp),
-            )
+            if (showAvatar) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    onState = { state ->
+                        if (state is coil3.compose.AsyncImagePainter.State.Error) {
+                            avatarFailed = true
+                        }
+                    },
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.music_note),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
         Text(
             text = stringResource(R.string.app_name),

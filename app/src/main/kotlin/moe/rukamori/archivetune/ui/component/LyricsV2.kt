@@ -233,6 +233,9 @@ fun LyricsV2(
     val glowFactor = preferences?.v2GlowFactor ?: 1f
     val fillTransitionWidth = preferences?.v2FillTransitionWidthDp ?: 8f
     val lrcBounceEnabled = preferences?.v2LrcBounceEnabled ?: true
+    val lyricsAnimationEnabled = preferences?.animationEnabled ?: true
+    val effectiveBounceFactor = if (lyricsAnimationEnabled) bounceFactor else 0f
+    val effectiveGlowFactor = if (lyricsAnimationEnabled) glowFactor else 0f
     val lyricsFontFamily = rememberArchiveTuneLyricsFontFamily()
     val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
 
@@ -587,19 +590,27 @@ fun LyricsV2(
                     val animatedInstrAlpha by androidx.compose.animation.core.animateFloatAsState(
                         targetValue = instrAlpha,
                         animationSpec =
-                            androidx.compose.animation.core.tween(
-                                durationMillis = if (isActive) 330 else 500,
-                                easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                            ),
+                            if (lyricsAnimationEnabled) {
+                                androidx.compose.animation.core.tween(
+                                    durationMillis = if (isActive) 330 else 500,
+                                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                                )
+                            } else {
+                                androidx.compose.animation.core.snap()
+                            },
                         label = "v2InstrumentalAlpha",
                     )
                     val animatedInstrScale by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (isActive) 1f else 0.95f,
+                        targetValue = if (lyricsAnimationEnabled && !isActive) 0.95f else 1f,
                         animationSpec =
-                            androidx.compose.animation.core.tween(
-                                durationMillis = 166,
-                                easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                            ),
+                            if (lyricsAnimationEnabled) {
+                                androidx.compose.animation.core.tween(
+                                    durationMillis = 166,
+                                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                                )
+                            } else {
+                                androidx.compose.animation.core.snap()
+                            },
                         label = "v2InstrumentalScale",
                     )
                     val targetInstrBlur =
@@ -612,10 +623,14 @@ fun LyricsV2(
                     val animatedInstrBlur by androidx.compose.animation.core.animateFloatAsState(
                         targetValue = targetInstrBlur,
                         animationSpec =
-                            androidx.compose.animation.core.tween(
-                                durationMillis = 300,
-                                easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                            ),
+                            if (lyricsAnimationEnabled) {
+                                androidx.compose.animation.core.tween(
+                                    durationMillis = 300,
+                                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                                )
+                            } else {
+                                androidx.compose.animation.core.snap()
+                            },
                         label = "v2InstrumentalBlur",
                     )
                     Box(
@@ -730,24 +745,37 @@ fun LyricsV2(
                 val animatedBlur by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = targetBlur,
                     animationSpec =
-                        androidx.compose.animation.core.tween(
-                            durationMillis = 300,
-                            easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                        ),
+                        if (lyricsAnimationEnabled) {
+                            androidx.compose.animation.core.tween(
+                                durationMillis = 300,
+                                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                            )
+                        } else {
+                            androidx.compose.animation.core.snap()
+                        },
                     label = "v2LyricBlur",
                 )
                 val animatedLineScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (isActive) 1f else V2InactiveLineScale,
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    targetValue = if (lyricsAnimationEnabled && !isActive) V2InactiveLineScale else 1f,
+                    animationSpec =
+                        if (lyricsAnimationEnabled) {
+                            MaterialTheme.motionScheme.defaultSpatialSpec()
+                        } else {
+                            androidx.compose.animation.core.snap()
+                        },
                     label = "v2LineScale",
                 )
                 val animatedLineAlpha by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = lineAlpha,
                     animationSpec =
-                        androidx.compose.animation.core.tween(
-                            durationMillis = if (isActive) 330 else 500,
-                            easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                        ),
+                        if (lyricsAnimationEnabled) {
+                            androidx.compose.animation.core.tween(
+                                durationMillis = if (isActive) 330 else 500,
+                                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                            )
+                        } else {
+                            androidx.compose.animation.core.snap()
+                        },
                     label = "v2LineAlpha",
                 )
                 val isAllBackground = item.words?.all { it.isBackground || it.text.isBlank() } == true
@@ -871,8 +899,8 @@ fun LyricsV2(
                                 textAlign = textAlign,
                                 lyricsFontFamily = lyricsFontFamily,
                                 isRtl = lineIsRtl,
-                                bounceFactor = bounceFactor,
-                                glowFactor = glowFactor,
+                                bounceFactor = effectiveBounceFactor,
+                                glowFactor = effectiveGlowFactor,
                                 fillTransitionWidth = fillTransitionWidth,
                             )
                         } else if (isSynced) {
@@ -885,7 +913,7 @@ fun LyricsV2(
                                 isAllBackground = isAllBackground,
                                 lyricsFontFamily = lyricsFontFamily,
                                 textAlign = textAlign,
-                                bounceFactor = if (lrcBounceEnabled) bounceFactor else 0f,
+                                bounceFactor = if (lrcBounceEnabled) effectiveBounceFactor else 0f,
                             )
                         } else {
                             Text(

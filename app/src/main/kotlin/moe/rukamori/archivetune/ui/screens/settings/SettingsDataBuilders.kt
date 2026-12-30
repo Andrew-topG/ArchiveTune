@@ -30,6 +30,15 @@ fun buildSettingsContent(
     isAndroid12OrLater: Boolean,
     context: Context,
 ): SettingsContent {
+    val spotifyLogin =
+        SettingsItem(
+            key = "spotify_login",
+            icon = painterResource(R.drawable.spotify),
+            title = stringResource(R.string.spotify_login_title),
+            subtitle = stringResource(R.string.spotify_login),
+            accentColor = MaterialTheme.colorScheme.primary,
+            onClick = { navController.navigate("spotify_login") },
+        )
     val stats =
         SettingsItem(
             key = "stats",
@@ -208,7 +217,7 @@ fun buildSettingsContent(
                 SettingsGroup(
                     key = "player_content",
                     title = stringResource(R.string.settings_section_player_content),
-                    items = listOf(canvas, content, mediaNotification, behavior, internet),
+                    items = listOf(spotifyLogin, canvas, content, mediaNotification, behavior, internet),
                 ),
             )
             add(

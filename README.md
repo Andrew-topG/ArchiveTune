@@ -3,7 +3,7 @@
 Personal experimental fork of ArchiveTune by Rukamori. Licensed under GPL-3.0 (see `LICENSE`).
 
 - Repository: https://github.com/Andrew-topG/ArchiveTune
-- Version: 16.2.0 (versionCode 145)
+- Version: 16.3.0 (versionCode 146)
 - Build variant: `foss` / `mobile` / `arm64`
 
 ## Notes

@@ -353,38 +353,40 @@ fun LyricsImageCard(
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(22.dp)
-                                    .clip(MaterialTheme.shapes.extraLarge)
-                                    .background(colors.secondary.copy(alpha = 0.9f)),
-                            contentAlignment = Alignment.Center,
+                    if (shareOptions.showWatermark) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.small_icon),
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                colorFilter =
-                                    ColorFilter.tint(
-                                        if (glassStyle.isDark) Color.Black.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.9f),
-                                    ),
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(22.dp)
+                                        .clip(MaterialTheme.shapes.extraLarge)
+                                        .background(colors.secondary.copy(alpha = 0.9f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.small_icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp),
+                                    colorFilter =
+                                        ColorFilter.tint(
+                                            if (glassStyle.isDark) Color.Black.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.9f),
+                                        ),
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.size(8.dp))
+
+                            androidx.compose.material3.Text(
+                                text = stringResource(R.string.app_name),
+                                color = colors.secondary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.02.em,
                             )
                         }
-
-                        Spacer(modifier = Modifier.size(8.dp))
-
-                        androidx.compose.material3.Text(
-                            text = stringResource(R.string.app_name),
-                            color = colors.secondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.02.em,
-                        )
                     }
                 }
             }

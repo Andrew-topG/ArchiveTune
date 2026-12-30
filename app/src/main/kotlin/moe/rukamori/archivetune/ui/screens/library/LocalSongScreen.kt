@@ -1532,7 +1532,7 @@ private fun LocalSongRow(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val playingLabel = stringResource(if (isPlaying) R.string.playing_desc else R.string.together_playback_paused)
+    val playingLabel = stringResource(if (isPlaying) R.string.playing_desc else R.string.playback_paused)
     val artists = song.artists.joinToString { it.name }
     val album = song.song.albumName?.takeIf { it.isNotBlank() && !showTrackNumber }
     val supporting =

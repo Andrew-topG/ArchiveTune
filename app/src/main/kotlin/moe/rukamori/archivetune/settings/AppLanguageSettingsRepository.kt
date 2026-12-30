@@ -32,7 +32,7 @@ class AppLanguageSettingsRepository @Inject constructor(
 ) {
     fun observeSettings(): Flow<AppLanguageSettings> = context.dataStore.data.map { preferences ->
         AppLanguageSettings(
-            useSystemLanguage = preferences[UseSystemLanguageKey] ?: true,
+            useSystemLanguage = preferences[UseSystemLanguageKey] ?: false,
             languageTag = preferences[AppLanguageKey] ?: "en",
         )
     }.distinctUntilChanged()

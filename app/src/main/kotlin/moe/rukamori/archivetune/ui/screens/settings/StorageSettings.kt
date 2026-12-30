@@ -232,12 +232,12 @@ fun StorageSettings(
     val (maxImageCacheSize, onMaxImageCacheSizeChange) =
         rememberPreference(
             key = MaxImageCacheSizeKey,
-            defaultValue = 512,
+            defaultValue = 128,
         )
     val (maxSongCacheSize, onMaxSongCacheSizeChange) =
         rememberPreference(
             key = MaxSongCacheSizeKey,
-            defaultValue = 1024,
+            defaultValue = 128,
         )
     var pendingClear by rememberSaveable { mutableStateOf<StorageCategory?>(null) }
     var limitTarget by rememberSaveable { mutableStateOf<StorageLimitTarget?>(null) }

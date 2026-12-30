@@ -84,6 +84,7 @@ data class LyricsRenderingPreferences(
     val v2LrcBounceEnabled: Boolean,
     val romanization: LyricsRomanizationPreferences,
     val showTranslations: Boolean = true,
+    val animationEnabled: Boolean = true,
 )
 
 @Immutable

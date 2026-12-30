@@ -51,8 +51,6 @@ data class QueueUiModel(
     val shuffle: Boolean,
     val repeatMode: Int,
     val locked: Boolean,
-    val guest: Boolean,
-    val canControlPlayback: Boolean,
     val episodeQueue: Boolean,
     val autoplay: Boolean,
     val autoplayAvailable: Boolean,

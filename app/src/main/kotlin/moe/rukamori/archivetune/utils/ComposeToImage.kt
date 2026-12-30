@@ -417,10 +417,15 @@ object ComposeToImage {
                 }
 
             val lyricsMaxWidth = (glassWidth * 0.85f).toInt()
-            val logoBlockHeight = (baseSize * 0.08f).toInt()
+            val logoBlockHeight = if (shareOptions.showWatermark) (baseSize * 0.08f).toInt() else 0
             val headerBottom = if (showingArtwork) contentTop + coverSize else (textBlockY + textBlockHeight)
             val lyricsTop = headerBottom + baseSize * 0.045f
-            val lyricsBottom = glassBottom - (logoBlockHeight + contentPadding)
+            val lyricsBottom =
+                if (shareOptions.showWatermark) {
+                    glassBottom - (logoBlockHeight + contentPadding)
+                } else {
+                    glassBottom - contentPadding
+                }
             val availableLyricsHeight = lyricsBottom - lyricsTop
 
             var lyricsTextSize = baseSize * 0.055f
@@ -452,17 +457,19 @@ object ComposeToImage {
                 lyricsLayout.draw(this)
             }
 
-            AppLogo(
-                context = context,
-                canvas = canvas,
-                canvasWidth = canvasWidth,
-                canvasHeight = canvasHeight,
-                padding = contentLeft,
-                bottomPadding = glassBottom - contentPadding,
-                circleColor = secondaryTxtColor,
-                logoTint = if (style.isDark) 0xDD000000.toInt() else 0xE6FFFFFF.toInt(),
-                textColor = secondaryTxtColor,
-            )
+            if (shareOptions.showWatermark) {
+                AppLogo(
+                    context = context,
+                    canvas = canvas,
+                    canvasWidth = canvasWidth,
+                    canvasHeight = canvasHeight,
+                    padding = contentLeft,
+                    bottomPadding = glassBottom - contentPadding,
+                    circleColor = secondaryTxtColor,
+                    logoTint = if (style.isDark) 0xDD000000.toInt() else 0xE6FFFFFF.toInt(),
+                    textColor = secondaryTxtColor,
+                )
+            }
 
             return@withContext bitmap
         }
@@ -751,7 +758,7 @@ object ComposeToImage {
                 ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ArchiveTune")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Music")
                 }
             val uri =
                 context.contentResolver.insert(
